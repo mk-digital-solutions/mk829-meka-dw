@@ -83,6 +83,27 @@ não como fonte de dado.
   o endereço não é registrado aqui. Se ainda estiver de pé, é provavelmente a
   documentação mais completa do projeto. Ver [05 §10](05-pendencias.md).
 
+- **Portal e treinamento, pelo WhatsApp** (ingestão de WhatsApp, 11/11/2026).
+  Em **09/07/2026** Wollace avisou que o projeto chegara à **entrega 5**
+  (treinamento e processo: ensinar o time de Gestão a criar as conexões entre
+  cronogramas, alocação e demais fontes com o Postgres) e mandou a página
+  `http://meka-dw:8080/mk829-meka-dw-treinamento.html`. Hugo pediu (áudio) um
+  treinamento em HTML interativo e hands-on, para cada participante abrir uma
+  cópia e acompanhar, e sugeriu o estilo do portal da Alpek; Vanessa Barbalho
+  pediu também um documento `.doc` de apoio. No fim da tarde o portal estava no
+  ar em **`http://meka-dw:8090`**, e Hugo o acessou pelo Tailscale (credencial
+  enviada em WhatsApp, 55-81-98715-1261-151261, 2026-07-09). Um treinamento de
+  OpenMetadata estava previsto em seguida, e Hugo pediu para subir o portal na
+  porta 80 ou 443, para bastar digitar `meka-dw` no navegador; nenhuma fonte
+  diz se isso foi feito (WhatsApp, 55-81-98715-1261-151261, 2026-07-09). A data
+  de 09/07 antecede o "lançado em 23/07" do e-mail acima. *Inferência (das
+  datas):* 09/07 é o portal no ar para o Hugo, 23/07 o lançamento para a Gestão.
+- **Playbook na identidade da Meka.** Além do `playbook.html` desta pasta,
+  circularam pelo WhatsApp um `MK829-playbook.html` (21/05/2026) e um
+  `Playbook MK829 v2 _offline_.html` (29/05/2026), este último o playbook
+  refeito na identidade visual da Meka. Nenhum dos dois está nesta pasta, e não
+  se sabe qual versão foi ao GitHub Pages (WhatsApp, 55-81-99273-4942-734942, 2026-05-21 e 2026-05-29; 55-81-98715-1261-151261, 2026-05-29).
+
 🔴 **Antes de concluir que as horas do MK829 não produziram modelagem, olhe o
 GitHub.** O repo é `github.com/mk-digital-solutions/mk829-meka-dw`, e há pelo
 menos três meses de commits que este clone nunca viu.

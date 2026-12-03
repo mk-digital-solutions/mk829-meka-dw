@@ -97,6 +97,22 @@ aviso de que "podem conter erros". Nada daqui foi verificado no ambiente.
 | **Rede "Eng-meka"** | O hub do projeto era acessível ao time de gestão pela rede "Eng-meka". Coerente com a ausência de acesso externo documentado acima | e-mail, thread 1871536062366461551, 23/07/2026 |
 | **Licença do Windows Server** | Em 18/09/2026, Wollace marcou a reunião "Tomada de decisão - Licença windows server Meka-DW" para **05/01/2027**, com Hugo e José Almeida. A decisão estava pendente nessa data. *Inferência (do convite):* o host Windows Server não tinha sido desmobilizado até 18/09, e a questão do licenciamento sobrevive ao encerramento do MK829 | e-mail, thread 1876667899637299617, 18/09/2026 |
 
+## O que o WhatsApp acrescenta (ingestão de WhatsApp, 11/11/2026)
+
+Conversas do Hugo com o Wollace e com a equipe. Item marcado "(áudio)" veio de
+transcrição automática.
+
+| o quê | detalhe | fonte |
+|---|---|---|
+| **Roteiro da validação de 15/04** | Mostrar o Airbyte e o banco (via DBeaver) instalados no Meka-DW; os fluxos de entrada dos "160 e poucos" cronogramas para o Postgres; o fluxo de saída da tabela de cronogramas para uma planilha de teste e só depois para a nova planilha de gestão, com as dificuldades (formatação, `INDIRECT`, valores null); e o Power BI Web com o gateway e um modelo semântico de testes configurados | WhatsApp, 55-81-98715-1261-151261, 2026-04-15 |
+| **Valores null: o detalhe** | A hipótese do Wollace (áudio): a aba de entregas dos cronogramas referencia células com fórmulas encadeadas (um PROCX cujo valor procurado também é fórmula), e a extração às vezes não resolve o valor a tempo; por isso o dado ora chega certo, ora null. Ele esclareceu que o Airbyte lê o valor já calculado na célula, não a fórmula. Sem solução registrada na conversa | WhatsApp, 55-81-98715-1261-151261, 2026-04-15 |
+| **Segmentação de rede** | Hugo Carvalho segmentava as VLANs para um mínimo de segurança, e o SSH no `meka-dw` foi barrado "por enquanto" | WhatsApp, mk-interno---ind-dataops-272812, 2026-06-08 |
+| **Power BI Desktop travando** | O Power BI Desktop passou a travar com o Power Query em algumas colunas grandes; Wollace priorizou o OpenMetadata enquanto isso | WhatsApp, 55-81-98715-1261-151261, 2026-06-18 |
+| **Monitorar performance** | Hugo (áudio): monitorar a saúde do banco e da máquina (CPU, RAM, I/O de disco), porque uma amostra de 10 a 20 linhas no laboratório engana e o volume real trava. Wollace respondeu que até então estava estável | WhatsApp, 55-81-98715-1261-151261, 2026-06-18 |
+| **Plano de DNS interno** | O DHCP do pfSense entrega o DNS interno 10.10.0.1 e o domínio `mekatronik.local` (o DNS local já estava em produção). Plano de split DNS: `dw.mekatronik.com.br` apontando, por CNAME `meka-dw`, para o IP interno, com certificados Let's Encrypt por desafio DNS-01, para publicar aplicações internas em HTTPS sem expô-las na internet. Nenhuma fonte diz se foi implantado. O IP usado no exemplo diverge dos desta KB: ver [05 §5](05-pendencias.md) | WhatsApp, hugo-carvalho-mk-757805, 2026-07-09 |
+| **Windows Server em avaliação** | O host rodava Windows Server em período de avaliação, com expiração em **22/09/2026**. Em 26/08 Wollace propôs o rearme (comando PowerShell, possível uma única vez, +180 dias, até março/2027) em vez de formatar, e formatar em março se a licença não chegasse. Hugo aprovou e pediu para rodar em 19 ou 20/09, para ter margem de plano B | WhatsApp, 55-81-98715-1261-151261, 2026-08-26 |
+| **Rearme executado** | Em **18/09/2026** Wollace avisou que fez o procedimento e a contagem resetou: mais 6 meses. Hugo pediu um lembrete para dali a 3 a 4 meses decidir o que fazer. *Inferência (das datas):* o lembrete é a reunião "Tomada de decisão - Licença windows server Meka-DW" de 05/01/2027, convidada no mesmo dia (tabela acima) | WhatsApp, 55-81-98715-1261-151261, 2026-09-18 |
+
 ## A publicação do playbook
 
 `.github/workflows/deploy.yml` publica **`playbook.html` como `index.html` no

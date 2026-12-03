@@ -107,3 +107,37 @@ As atas também mostram uma trilha de entregas e uma arquitetura (Airflow, dbt,
 OpenMetadata, portal) que esta KB, montada só com a pasta local, não enxergava.
 Isso diverge do que está escrito acima e no [05 §8](05-pendencias.md); as duas
 versões estão no [05 §10 e §11](05-pendencias.md).
+
+### O que o WhatsApp acrescenta sobre a abertura e o escopo (ingestão de WhatsApp, 11/11/2026)
+
+- **Kickoff em 24/03/2026.** Em 23/03, perguntado pela gestão, Hugo marcou a
+  abertura do MK829 para o dia seguinte. A ata do kickoff, postada por Vanessa
+  Barbalho, registra como objetivo evoluir a infraestrutura de dados do segmento
+  de Gestão e Processos, com governança, consistência e escalabilidade, e
+  eliminar aos poucos o uso de planilhas (WhatsApp, mk829---mk839---mk840---mekatronik---meka-dw-918753, 2026-03-23 e 2026-03-24).
+- **Fases planejadas no kickoff:** inicial (1 mês), intermediária (2 meses),
+  ajustes (2 meses) e final (1 mês, com o executor disponível para outros
+  projetos do segmento DevOps). Wollace em tempo integral nas três primeiras;
+  Hugo e José Roberto com envolvimento limitado na inicial, reduzido à metade na
+  intermediária, e Hugo presente para validações na de ajustes. Início oficial
+  previsto para o começo de abril, coerente com o primeiro commit de 09/04 (WhatsApp, mk829---mk839---mk840---mekatronik---meka-dw-918753, 2026-03-24).
+- **Gestão do projeto:** tratado como qualquer projeto da Mekatronik,
+  acompanhado nas reuniões regulares do Hugo, com validações e aprovações no
+  cronograma envolvendo os presentes no kickoff e possível participação do
+  Rodolfo. A validação de dados seria por comparação de somatórios entre
+  sistemas, com as planilhas de gestão alimentando o Postgres e validadas contra
+  ele; nomes de tabela, prefixos e estrutura do DW ainda estavam a definir (WhatsApp, mk829---mk839---mk840---mekatronik---meka-dw-918753, 2026-03-24).
+- **TAP emitido em 25/03/2026** (`MK2603240938_HF_R01_MEKATRONIK_TAP_MEKA DW.pdf`),
+  validado por Hugo com um ajuste: incluir mais duas composições (gestão e
+  cyber), isto é, mais dois MKs, e acrescentar Hugo Carvalho aos contatos.
+  *Inferência (do nome do grupo "MK829 - MK839 - MK840"):* os dois MKs são o
+  MK839 e o MK840. Isso não muda o fato de o MK829 ser o único item de
+  `MK_INTERNOS` no Flowup (WhatsApp, mk829---mk839---mk840---mekatronik---meka-dw-918753, 2026-03-25).
+- **Escopo da entrega 4 do produto de dados 1 (04/06/2026).** Wollace perguntou
+  se a responsabilidade era só carregar e organizar no `.pbix` os dados do
+  Postgres e relacioná-los com as medidas da Gestão, ou também refazer os
+  visuais. Hugo: a ideia era simplificar ao máximo o Power Query; o que não
+  fosse possível ficaria no Power BI. *Inferência (Hugo diz não ter entendido a
+  parte do "visual"):* o escopo era dados e modelo, não o desenho dos gráficos.
+  Wollace organizaria o DER do banco e o refletiria no Power BI; Hugo recomendou
+  mostrar a organização a Vanessa Barbalho, que seria a usuária (WhatsApp, 55-81-98715-1261-151261, 2026-06-04).
