@@ -1,143 +1,79 @@
-# 00 · Visão geral — o que foi o MK829
+# 00 · Visão geral
 
-## Em um parágrafo
+## O que é
 
-O **MK829 — Meka DW** foi o projeto de **Data Warehouse interno da Mekatronik**:
-reestruturar os dados de gestão da própria casa (cronogramas, alocação de
-equipe, apontamento de horas, chamados, CRM) num PostgreSQL organizado em
-camadas, alimentado por **Airbyte**, para consumo em BI. Não era projeto de
-cliente e **nunca gerou receita** — era investimento da empresa, com janela
-definida até setembro/2026.
+O **MK829 · Meka-DW** é o Data Warehouse interno da Mekatronik: reestrutura os dados de gestão
+(cronogramas de projeto, alocação de pessoas, horas e faturamento, chamados, CRM) num PostgreSQL
+organizado em camadas, para análise no **Power BI** e para alimentar a **Planilha de Gestão** no
+Google Sheets (fonte: `readme.md`).
 
-**Está encerrado.** Escreva sobre ele no passado. Esta pasta é o resíduo local
-do projeto, não um ambiente vivo.
+## As fontes
 
-## Números — o tamanho real do investimento
+| fonte | o que é | como entra | schema raw |
+|---|---|---|---|
+| **Planilhas de cronograma** (`mkXXX`) | um Google Sheets por projeto, abas `00 - ATIVIDADES`, `00 - BANCO`, `00 - ENTREGAS` | Airbyte, destino `Postgres_cronogramas`, ~163 conexões | `raw_cronogramas` |
+| **Planilhas de alocação** (`<pessoa>_BANCO_BI`) | planilha de alocação de cada colaborador | Airbyte, destino `Postgres_Alocacao`, ~85 conexões | `public` → `raw_planilhas` |
+| **Outras planilhas** | `COMPOSICAO_PROJETOS` (PA - Composição Projetos), `BANCO_COLABORADORES`, `CADASTRO_CC`, `HH_COMPOSICOES` | Airbyte (ex.: `google_sheets_pa`) | `public` → `raw_planilhas` |
+| **FlowUp** | sistema de apontamento de horas/faturamento (MySQL/MariaDB) | Airbyte, `Postgres_flowup` | `raw_flowup` (inferido do padrão; modelo lê e grava `mart_flowup`) |
+| **Agilizatronik** | chamados, via OData | Airbyte (Connector Builder), `Postgres_agilizatronik` | `raw_agilizatronik` (inferido) |
+| **MMGP** | CRM/gestão de projetos | Airbyte | `raw_mmgp` (inferido) |
+| **VOE** | OData | conexão `OData VOE → Postgres_voe` **inativa** desde 21/06/2026; nenhum modelo dbt lê `raw_voe` | `raw_voe` (5,6 GB congelados) |
 
-| | |
-|---|---|
-| Horas no ano fiscal | **~753 a 817 h**, conforme a fonte (ver [05-pendencias §1](05-pendencias.md)) — a 3ª maior alocação da carteira, atrás de MK852 e MK830 |
-| Pessoas | **3 apontaram**, mas na prática **1 executor**: Wollace Cavalcante Dantas (~95% das horas). Hugo Fonsêca entrou como arquiteto em blocos de 0,5–8 h/mês; José Roberto Gentile, 2,5 h em mai/jun |
-| Receita | **R$ 0,00** — `receita_mes: 0.0`, `teto_restante: 0.0` (`flowup/feedback-mensal/frentes.json`) |
-| Janela | mar/2026 → **set/2026**, encerrado **no prazo** |
-| Destino da equipe | Wollace realocado em **01/09/2026** para a frente **M. Dias Branco SAP APM (MK903)**, sem um dia de ociosidade |
-
-### Horas por mês (Flowup, apuração por mês-calendário)
-
-Extraído de `~/flowup/resultados-mes/resultado-devops-mes-2026-*.json`,
-campo `equipe[].projetos_mk.MK829`:
-
-| mês | total | quem |
-|---|---:|---|
-| 03/2026 | 41,75 | Wollace 34,0 · Hugo 7,75 |
-| 04/2026 | 154,83 | Wollace 149,33 · Hugo 5,5 |
-| 05/2026 | 141,50 | Wollace 138,5 · J. Roberto 2,5 · Hugo 0,5 |
-| 06/2026 | 148,50 | Wollace 146,0 · J. Roberto 2,5 |
-| 07/2026 | 152,50 | Wollace 150,5 · Hugo 2,0 |
-| 08/2026 | 167,83 | Wollace 166,33 · Hugo 1,5 |
-| 09/2026 | 10,00 | Wollace 10,0 — **rampa de saída** |
-| **soma** | **816,91** | |
-
-A curva conta a história sozinha: **um desenvolvedor em dedicação praticamente
-integral de abril a agosto, e desligamento abrupto em setembro.**
-
-## Por que este projeto importa para a contabilidade
-
-O MK829 é o **único** centro de custo em `MK_INTERNOS` no Flowup
-(`flowup/feedback-mensal/coleta.py:51` → `MK_INTERNOS = {"MK829"}`). Isso tem
-duas consequências práticas que aparecem em toda análise de resultado:
-
-1. **É excluído da "disponibilidade para projetos faturável" (D.proj
-   faturável).** Hora em MK829 é hora em MK, mas não é hora vendável
-   (`flowup/kb/03-indicadores-e-ciclos.md`, `flowup/feedback-mensal/README.md`).
-2. **O custo do Wollace até agosto/2026 era investimento, não custo do
-   segmento.** Reclassificá-lo tira custo direto **e** reduz a base de folha,
-   que é a base do rateio — os dois efeitos somam. Ver
-   [05-pendencias §2](05-pendencias.md), a pendência aberta mais cara desta pasta.
-
-## Por que parou
-
-**Não foi cancelamento por fracasso — foi fim de janela.** A base registrada no
-Flowup é explícita:
-
-> "investimento interno da empresa com janela definida ATE SETEMBRO/2026;
-> encerrado no prazo. Wollace realocado em 01/09 na frente M. Dias Branco SAP APM"
-> — `flowup/feedback-mensal/frentes.json`, bloco `MK829`
-
-**Nenhuma fonte desta pasta ou das fontes cruzadas diz que o DW entrou em
-produção, que houve dashboard entregue, ou que alguém consumiu os dados.** O que
-existe documentado é a infraestrutura, o padrão e o desenho — não o resultado.
-Ver [03-o-que-sobrou.md](03-o-que-sobrou.md) e a advertência do
-[05-pendencias §3](05-pendencias.md) sobre o descasamento entre horas e artefato.
-
-## O escopo, como estava desenhado
-
-Fluxo alvo (readme.md, playbook.html):
+## O fluxo ponta a ponta
 
 ```
-Google Sheets ─┐
-Flowup (MySQL) ─┤
-Agilizatronik  ─┼─► Airbyte ─► PostgreSQL raw_airbyte ─► stg_ ─► int_ ─► mart_ ─► Power BI
-MMGP           ─┤
-VOE            ─┘
+Google Sheets / FlowUp / OData
+        │  Airbyte (abctl, kind) — full refresh/overwrite, maioria de hora em hora
+        ▼
+PostgreSQL 14 (postgres_db, :5432, database postgres)   raw_*
+        │  Airflow 3.1 + Cosmos → dbt   (pipeline_transformacao, toda hora :30)
+        ▼
+stg_* → int_* → mart_*
+        │                     │                         │
+        ▼                     ▼                         ▼
+   Power BI (refresh     Planilha de Gestão        OpenMetadata (:8585)
+   07/10/13/16/19h)      (DAG sheets_planilha_     catálogo, descrições,
+                          gestao)                   lineage
 ```
 
-Do que foi desenhado, **só o primeiro trecho chegou a existir de fato** nesta
-pasta: Google Sheets → Airbyte → PostgreSQL. Flowup, Agilizatronik, MMGP e VOE
-aparecem como *"próximos passos"* em ambos os documentos — nunca como algo
-configurado. Ver [02-modelo-de-dados.md §Fontes](02-modelo-de-dados.md).
+## As camadas
 
-### O que as atas de julho/2026 acrescentam ao escopo (ingestão de e-mail, 24/09/2026)
+| camada | papel | exemplo |
+|---|---|---|
+| `raw_*` | cópia como chega da fonte; **sobrescrita a cada sync** | `raw_cronogramas.mk829_00___ENTREGAS` |
+| `stg_*` | limpeza e tipagem (macro `conversao_tipos`) | `stg_planilhas` |
+| `int_*` | união das planilhas de cronograma, colunas duplicadas unificadas | `int_cronogramas` |
+| `mart_*` | pronta para BI: nulos tratados (texto → `''`, número → `0`) | `mart_cronogramas.fct_banco`, `fct_atividades`, `fct_entregas` |
+| `audit_*` | controle | `audit_airbyte.sincronizacoes_conexoes` |
 
-Na apresentação do portal, em **22/07/2026** (e-mail, thread
-1871447900068149394, 22/07/2026, ata gerada automaticamente):
+Os modelos dbt são **dinâmicos**: descobrem as tabelas da origem e recriam o schema inteiro via
+`run_query` (DROP/CREATE), materializando só uma tabela de log (fonte: `documentacao_airflow_dbt_om.md`
+§2). Por isso as tabelas `mart_*` não são nós dbt, e a documentação no OM é feita por API ([05](05-openmetadata.md)).
 
-- **DRE e planilhas de gestão entraram na linha principal.** Livia Furtado e
-  Vanessa Barbalho incluiriam a elaboração da DRE (Demonstração do Resultado do
-  Exercício) na linha de trabalho principal do projeto e estruturariam as
-  diversas planilhas do setor de gestão numa base única. A ata não diz de onde
-  viriam os dados da DRE, e nenhuma fonte registra que isso tenha sido feito
-  antes do encerramento em setembro.
-- **Plataforma Pulse postergada.** A implementação da plataforma Pulse (a ata
-  não diz o que ela é nem de quem) foi adiada para priorizar a consolidação dos
-  dados; a adoção futura ficou condicionada a validação de segurança e
-  conformidade técnica.
+## Linha do tempo
 
-As atas também mostram uma trilha de entregas e uma arquitetura (Airflow, dbt,
-OpenMetadata, portal) que esta KB, montada só com a pasta local, não enxergava.
-Isso diverge do que está escrito acima e no [05 §8](05-pendencias.md); as duas
-versões estão no [05 §10 e §11](05-pendencias.md).
+| quando | o quê | fonte |
+|---|---|---|
+| mar–abr/2026 | VM, Postgres, Airbyte via abctl; padrões de nomenclatura e doc do Airbyte | `readme.md`, `padrao_nomenclaturas.md`, `airbyte.md` |
+| 14/05–29/05/2026 | DAGs e modelos dbt de cronogramas (stg/int/mart), agilizatronik, mmgp, flowup, planilhas | `git log` |
+| 27/05/2026 | lineage agilizatronik + cronogramas criado por script one-off via API | memória `lineage-om-via-api` |
+| 16/06/2026 | servidor fixado em `192.168.0.157`; DNS dos containers do Airflow corrigido | memórias `infra-openmetadata-postgres`, `airflow-ambiente-offline` |
+| 17–19/06/2026 | DAGs `om_docs_*`; `documentacao_airflow_dbt_om.md` | `git log` |
+| 16/07/2026 | portal Meka-DW no ar na :80 (Traefik do k3s desligado) | memória `portal-meka-dw` |
+| 24/08/2026 | Elasticsearch do OM atualizado | `git log` |
+| 15–19/09/2026 | BANCO_BI: overwrite entre 82 conexões descoberto e resolvido com prefixo por pessoa | memória `banco-bi-airbyte-overwrite` |
+| 08/10/2026 | diagnóstico de disco; retenção de logs no cron | memória `disco-servidor-crescimento` |
+| 14/10/2026 | DAG `sheets_planilha_gestao` substitui a conexão Airbyte → Sheets | memória `airbyte-sheets-planilha-gestao` |
+| 15/10/2026 | `pipeline_transformacao` (toda hora); frequências do Airbyte revistas | memórias `agendamento-dags-powerbi`, `airbyte-frequencias-conexoes` |
+| 19/10/2026 | blindagem de data serial na `conversao_tipos`; `DBT_filtro.py` por manifest | memória `sheets-serial-date-quebra-powerbi` |
+| 22/10/2026 | `fct_banco_bi` reatribui `colaborador_planilha`; 2 abas novas na Planilha de Gestão | memórias `banco-bi-airbyte-overwrite`, `airbyte-sheets-planilha-gestao` |
+| 28–29/10/2026 | incidentes de prefixo maiúsculo e MK duplicado | memórias `cronogramas-*` |
+| 06/11 e 13/11/2026 | quedas da VM por memória do Airbyte; teto no kind; limpeza de pods no cron | memória `airbyte-abctl-capacidade` |
+| 13/11/2026 | rede: VM volta à 192.168.0.157 fixa; criação desta KB | memória `infra-openmetadata-postgres` |
 
-### O que o WhatsApp acrescenta sobre a abertura e o escopo (ingestão de WhatsApp, 11/11/2026)
+## Quem é quem
 
-- **Kickoff em 24/03/2026.** Em 23/03, perguntado pela gestão, Hugo marcou a
-  abertura do MK829 para o dia seguinte. A ata do kickoff, postada por Vanessa
-  Barbalho, registra como objetivo evoluir a infraestrutura de dados do segmento
-  de Gestão e Processos, com governança, consistência e escalabilidade, e
-  eliminar aos poucos o uso de planilhas (WhatsApp, mk829---mk839---mk840---mekatronik---meka-dw-918753, 2026-03-23 e 2026-03-24).
-- **Fases planejadas no kickoff:** inicial (1 mês), intermediária (2 meses),
-  ajustes (2 meses) e final (1 mês, com o executor disponível para outros
-  projetos do segmento DevOps). Wollace em tempo integral nas três primeiras;
-  Hugo e José Roberto com envolvimento limitado na inicial, reduzido à metade na
-  intermediária, e Hugo presente para validações na de ajustes. Início oficial
-  previsto para o começo de abril, coerente com o primeiro commit de 09/04 (WhatsApp, mk829---mk839---mk840---mekatronik---meka-dw-918753, 2026-03-24).
-- **Gestão do projeto:** tratado como qualquer projeto da Mekatronik,
-  acompanhado nas reuniões regulares do Hugo, com validações e aprovações no
-  cronograma envolvendo os presentes no kickoff e possível participação do
-  Rodolfo. A validação de dados seria por comparação de somatórios entre
-  sistemas, com as planilhas de gestão alimentando o Postgres e validadas contra
-  ele; nomes de tabela, prefixos e estrutura do DW ainda estavam a definir (WhatsApp, mk829---mk839---mk840---mekatronik---meka-dw-918753, 2026-03-24).
-- **TAP emitido em 25/03/2026** (`MK2603240938_HF_R01_MEKATRONIK_TAP_MEKA DW.pdf`),
-  validado por Hugo com um ajuste: incluir mais duas composições (gestão e
-  cyber), isto é, mais dois MKs, e acrescentar Hugo Carvalho aos contatos.
-  *Inferência (do nome do grupo "MK829 - MK839 - MK840"):* os dois MKs são o
-  MK839 e o MK840. Isso não muda o fato de o MK829 ser o único item de
-  `MK_INTERNOS` no Flowup (WhatsApp, mk829---mk839---mk840---mekatronik---meka-dw-918753, 2026-03-25).
-- **Escopo da entrega 4 do produto de dados 1 (04/06/2026).** Wollace perguntou
-  se a responsabilidade era só carregar e organizar no `.pbix` os dados do
-  Postgres e relacioná-los com as medidas da Gestão, ou também refazer os
-  visuais. Hugo: a ideia era simplificar ao máximo o Power Query; o que não
-  fosse possível ficaria no Power BI. *Inferência (Hugo diz não ter entendido a
-  parte do "visual"):* o escopo era dados e modelo, não o desenho dos gráficos.
-  Wollace organizaria o DER do banco e o refletiria no Power BI; Hugo recomendou
-  mostrar a organização a Vanessa Barbalho, que seria a usuária (WhatsApp, 55-81-98715-1261-151261, 2026-06-04).
+- **Wollace Dantas**: autor de todos os commits, opera o DW.
+- **Albert**: cria conexões de cronograma no Airbyte e mantém planilhas de cronograma (memórias `cronogramas-*`).
+- **Hugo**: Head de Industrial DevOps; autor do handover da PoC de sincronização com o Sheets (`handover (1).md`).
+- Gestores com planilha de alocação própria: geraldo_vinicius, vanessa_barbalho (memória `banco-bi-airbyte-overwrite`).

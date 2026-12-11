@@ -1,59 +1,65 @@
-# Base de conhecimento — MK829 · Meka DW *(projeto encerrado)*
+# Base de conhecimento: `mk829-meka-dw`
 
-O que uma pessoa (ou um agente) precisa saber para entender o que foi o Data
-Warehouse interno da Mekatronik, o que sobrou dele e o que ainda está em aberto
-— sem reabrir o Flowup, o acervo do site e o histórico do repositório.
+> **Última consolidação: 11/12/2026**: KB da `dev-hugo` unificada a esta (projeto, horas e custo no
+> [12](12-projeto-mk829-historia-e-custo.md), pendências de gestão no [10 §D](10-pendencias.md)) e a
+> migração para a nuvem aprovada pela diretoria, com o pedido de proxy ao Mekaverso ([11](11-migracao-nuvem.md)).
+>
+> **16/11/2026**: backup completo e o que entra numa migração de servidor
+> ([07](07-operacao-e-manutencao.md#backup-completo-base-para-migrar-de-servidor)).
+>
+> **13/11/2026**, criação da KB (branch `dev-wollace`). Consolida os documentos
+> soltos da raiz do repositório, o código em `Backup_Airflow/`, `manutencao/` e as 15 memórias do Claude
+> deste servidor (sessões de jun a nov/2026), mais o estado observado dos containers em 13/11/2026.
 
-**Leia isto primeiro:** o MK829 **acabou em setembro/2026**. `readme.md` e
-`playbook.html`, na raiz, estão escritos no presente e descrevem um projeto
-vivo. **Eles estão desatualizados; esta KB é a versão corrigida.**
-
-A ordem é do porquê ao como: **o que foi e quanto custou → o que rodava → o que
-foi modelado → o que ainda serve → onde está cada coisa → o que ficou em aberto.**
+O que uma pessoa (ou um agente) precisa saber para operar e evoluir o Meka-DW sem reabrir os
+documentos antigos, o histórico das sessões e as memórias. A ordem vai do **o que é** ao **o que ainda
+não fecha**: identidade → infraestrutura → ingestão → orquestração → transformação → catálogo →
+consumo → operação → portal → proveniência → o aberto.
 
 | # | arquivo | responde |
 |---|---|---|
-| 00 | [visao-geral.md](00-visao-geral.md) | O que foi o MK829, quanto consumiu, quem tocou, por que parou e por que ele mexe na contabilidade da casa |
-| 01 | [arquitetura-e-ambiente.md](01-arquitetura-e-ambiente.md) | Servidor, VM, PostgreSQL, Airbyte, os dois fluxos de sync e as armadilhas do `docker-compose` e do `abctl` |
-| 02 | [modelo-de-dados.md](02-modelo-de-dados.md) | Camadas, padrão de nomenclatura, as 7 fontes previstas (quais chegaram a existir) e a única query real do projeto |
-| 03 | [o-que-sobrou.md](03-o-que-sobrou.md) | O que dessas ~800 h ainda é reaproveitável, o que já foi reaproveitado, e o que **não** está nesta pasta |
-| 04 | [indice-fontes.md](04-indice-fontes.md) | Inventário dos 10 arquivos, qual original tem o quê, fontes externas usadas e a linha do tempo do git |
-| 05 | [pendencias.md](05-pendencias.md) | As divergências entre fontes, a pendência contábil de ~R$ 30 mil e a senha exposta no histórico |
-| 06 | [migracao-nuvem.md](06-migracao-nuvem.md) | **Desde 11/12/2026:** a ida para a OCI aprovada pela diretoria, a entrada no Mekaverso por um proxy, o stack sem Airbyte e sem OpenMetadata e o que falta decidir |
+| 00 | [visao-geral.md](00-visao-geral.md) | O que é o Meka-DW, as fontes, o fluxo ponta a ponta, as camadas, a linha do tempo |
+| 01 | [infraestrutura-e-rede.md](01-infraestrutura-e-rede.md) | VM, IPs (atuais e obsoletos), containers e portas, Docker, Tailscale, DNS |
+| 02 | [ingestao-airbyte.md](02-ingestao-airbyte.md) | abctl/kind, conexões e frequências, padrão de cronograma, BANCO_BI, API, falhas típicas |
+| 03 | [airflow-e-orquestracao.md](03-airflow-e-orquestracao.md) | As DAGs, o `pipeline_transformacao`, Cosmos sem internet, uid 50000 |
+| 04 | [dbt-modelos-e-nomenclatura.md](04-dbt-modelos-e-nomenclatura.md) | Projeto dbt, modelos por origem, macros (conversão de tipos), `fct_banco_bi`, nomenclatura |
+| 05 | [openmetadata.md](05-openmetadata.md) | Catálogo, DAGs `om_docs_*`, lineage por API, limitações, a porta 8585 |
+| 06 | [consumo-power-bi-e-sheets.md](06-consumo-power-bi-e-sheets.md) | Horários do Power BI, Planilha de Gestão, os erros de refresh conhecidos e como diagnosticar |
+| 07 | [operacao-e-manutencao.md](07-operacao-e-manutencao.md) | Disco, retenção de logs, limpeza de pods, memória do kind, roteiro pós-queda |
+| 08 | [portal-meka-dw.md](08-portal-meka-dw.md) | O portal Flask, Caddy/HTTPS, login, SSO pendente de DNS |
+| 09 | [indice-fontes.md](09-indice-fontes.md) | Qual arquivo/memória contém o quê; inventário da pasta |
+| 10 | [pendencias.md](10-pendencias.md) | O que está aberto, o que diverge entre fontes, o que precisa de decisão |
+| 11 | [migracao-nuvem.md](11-migracao-nuvem.md) | A ida para a OCI aprovada em 11/12/2026, a entrada no Mekaverso por proxy, o stack sem Airbyte e sem OpenMetadata |
+| 12 | [projeto-mk829-historia-e-custo.md](12-projeto-mk829-historia-e-custo.md) | O MK829 como projeto: linha do tempo, horas, custo, a pendência contábil e o que virou ativo da casa |
 
 ## Como esta KB foi montada
 
-**Lendo os 10 arquivos da pasta, um a um, integralmente.** Nada foi amostrado e
-nada foi pulado. `playbook.html` (28,8 KB) foi parseado de HTML para texto e
-lido inteiro; os metadados do `.git/` foram lidos como arquivos de texto
-(`logs/HEAD`, `refs/*`, `config`, `FETCH_HEAD`, `index` via `strings`) — **nenhum
-comando `git` foi executado**. O inventário completo, com o estado de cada
-arquivo, está em [04-indice-fontes.md](04-indice-fontes.md).
+Lendo, nominalmente:
 
-Como a pasta sozinha não explica um projeto de ~800 horas, a KB cruzou com
-fontes de fora, todas nominalmente listadas em
-[04 §Fontes fora desta pasta](04-indice-fontes.md):
+- **Documentos da raiz** — `readme.md`, `documentacao_airflow_dbt_om.md`, `padrao_nomenclaturas.md`,
+  `airbyte.md`, `handover (1).md`; `playbook.html` só inventariado (é o mesmo conteúdo, publicado no
+  GitHub Pages pelo `.github/workflows/deploy.yml`).
+- **Código** — lista de DAGs e `dag_id`/`schedule` de todas (`grep`), `pipeline_transformacao.py`
+  (bloco `CADEIAS`), cabeçalho de `dbt_atividades.py`, `dbt_project.yml` (sem copiar o token),
+  `Dockerfile`, `docker-compose.yaml` e trechos de `docker-compose-airflow.yaml`, lista de modelos e
+  macros dbt; `git status`/`git ls-files` para saber o que está versionado.
+- **Ambiente** — `docker ps -a`, `crontab -l`, `df`, `free`, `manutencao/uso_disco.csv` e logs da
+  manutenção, em 13/11/2026.
+- **Memórias do Claude** — os 15 arquivos de `~/.claude/projects/-home-mkadmin/memory/` (lista em [09](09-indice-fontes.md)).
 
-- **`~/flowup/`** — `feedback-mensal/frentes.json` (janela, encerramento,
-  pendência contábil), `feedback-mensal/coleta.py`, `resultados-mes/*.json`
-  (horas mês a mês), `flowup-skill/projetos_locais.json`, `kb/`.
-- **`~/site-industrial-devops/`** — `DADOS-FLOWUP.md`, `kb/09-pendencias.md`,
-  `kb/08-indice-fontes.md`, `06-cases/mekatronik-dw/`.
-
-Onde duas fontes discordam, a KB registra as duas e diz que discordam. Ver
-[05-pendencias.md](05-pendencias.md).
+**Pulado:** `Backup_Airflow/logs/`, `dbt_packages/`, `target/`, `openmetadata-1.11.5/docker-volume/`
+(dados), `openmetadata.tar.gz`, `dbt/meu_projeto/` (legado) — inventariados em [09](09-indice-fontes.md).
 
 ## O que esta KB **não** carrega
 
 | fora daqui | por quê | onde está |
 |---|---|---|
-| A senha do PostgreSQL (`PG_PASSWORD`) | credencial | `.env` (fora do git) e — 🔴 problema conhecido — em texto plano no `docker-compose.yaml` e no histórico do repositório. Ver [05 §4](05-pendencias.md) |
-| A Service Account Key JSON do Google | credencial | nunca esteve nesta pasta; vive na configuração do Airbyte, no `.airbyte/` da VM (ignorado pelo git) |
-| URLs das planilhas de cronograma, alocação e gestão | apontam para dado interno da empresa | configuração das connections do Airbyte |
-| Salários, folha e custo individual do Wollace | dado pessoal / financeiro sensível | Meka Strategy e a DRE do segmento. A KB registra apenas os **agregados de reclassificação** já apurados no `frentes.json`, porque sem eles a pendência contábil fica sem explicação |
-| Documento de credenciais de acesso aos serviços do Meka-DW | credencial | Wollace disponibilizaria esse documento a Vanessa Barbalho (compromisso da ata de 22/07/2026; e-mail, thread 1871447900068149394, 22/07/2026). Onde ele está guardado não é registrado. Registrado na ingestão de e-mail de 24/09/2026 |
-| Nomes e horas individuais de toda a equipe | fora do escopo deste projeto | Flowup (skill `flowup`) |
+| Senha do Postgres do DW (`PG_PASSWORD`) | credencial de produção | `.env` da raiz (fora do git) |
+| Chave da service account Google (`sheets-teste@sheetsproject-490617`) | credencial | `sheetsproject-*.json` na raiz (no `.gitignore`); conexão Airflow `google_sheets_gestao` |
+| JWT do bot de ingestão do OpenMetadata | credencial, sem expiração | `Backup_Airflow/dags/dbt/meka-dw/dbt_project.yml` (vars) — **arquivo hoje não versionado; ver [10](10-pendencias.md)** |
+| client_id/secret da API do Airbyte | credencial | conexão Airflow `airbyte_api` |
+| Senha compartilhada e credenciais Google do portal | credencial | `.env` do portal (`/home/mkadmin/meka-dw-portal/portal`) |
+| Senha em texto puro do compose antigo | credencial | `/home/mkadmin/docker-compose.yaml` (volume antigo `mkadmin_db_data`) |
 
-Horas por projeto, os três colaboradores que apontaram no MK829 e os valores de
-reclassificação **estão** aqui: são dado da Mekatronik sobre um projeto da
-própria Mekatronik, e sem eles metade das decisões pendentes fica sem contexto.
+**Estão** aqui, de propósito: nomes de quem opera, ids de conexões Airbyte e de planilhas, códigos MK.
+É dado interno da Mekatronik num repositório privado.

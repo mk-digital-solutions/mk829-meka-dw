@@ -1,6 +1,6 @@
-# 06 · Migração para a nuvem e entrada no Mekaverso
+# 11 · Migração para a nuvem e entrada no Mekaverso
 
-*Aberto em 11/12/2026.* Resolve a antiga pendência 15 do [05](05-pendencias.md) (PC da Meka, datacenter ou nuvem).
+*Aberto em 11/12/2026.* Resolve a pendência "PC da Meka, datacenter ou nuvem" que a KB da `dev-hugo` registrava desde 16/11/2026.
 
 ## A decisão
 
@@ -72,20 +72,4 @@ Ganho esperado: some o kind, que derrubou a VM em 06/11 e 13/11/2026, e os ~45 G
 
 ## Pendências da migração
 
-1. **Flowup direto x regra do Gateway.** O DW lê o MySQL do Flowup direto; a diretriz do Dênis
-   (22/10/2026) é que só o Meka Gateway conecte direto ao Flowup. Decidir se o extrator lê pela ponte do
-   Gateway (conta de serviço, `flowup:leitura`) ou se o DW vira exceção declarada.
-2. **Agiliza por OData.** O Gateway já desligou o conector OData e o Agiliza quer fechar o OData. O
-   extrator do Agiliza precisa de outro caminho.
-3. **MMGP e VoE são módulos do Mekaverso.** Perguntado ao Mekaverso (P5 do pedido) qual o jeito certo de
-   o DW ler dados de lá na nuvem.
-4. **ARM ou x86 na VM do DW.** A cotação de 13/11 foi A1 Ampere (~R$ 450/mês com backup). A regra
-   "x86, nunca ARM" do `mkxxx-chlorum-cloud` é para contrato com cliente; aqui é uso interno. Hugo decide.
-5. **Caminho do Power BI.** Confirmar o IP de saída do gateway do Power BI (escritório) e se o conector
-   aceita o Postgres com TLS obrigatório.
-6. **A KB rica está na `dev-wollace`** (11 capítulos, 13 e 16/11/2026: infraestrutura, Airflow, dbt, OM,
-   consumo, operação, backup). Esta KB (`dev-hugo`) ainda fala do MK829 como encerrado. Unificar as duas
-   antes de começar a migração; o plano técnico da migração parte do capítulo 07 de lá (backup completo).
-7. **Código de produção fora do git** (KB da `dev-wollace`, pendência 0.2): `pipeline_transformacao.py`,
-   `macros/`, `dbt_project.yml` e outros. Sem isso no repositório, a VM nova não sobe o pipeline. Tirar o
-   JWT do OpenMetadata do `dbt_project.yml` antes de versionar.
+Estão no [10 §E](10-pendencias.md), junto com as demais.
