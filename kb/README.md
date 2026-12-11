@@ -19,6 +19,7 @@ foi modelado → o que ainda serve → onde está cada coisa → o que ficou em 
 | 03 | [o-que-sobrou.md](03-o-que-sobrou.md) | O que dessas ~800 h ainda é reaproveitável, o que já foi reaproveitado, e o que **não** está nesta pasta |
 | 04 | [indice-fontes.md](04-indice-fontes.md) | Inventário dos 10 arquivos, qual original tem o quê, fontes externas usadas e a linha do tempo do git |
 | 05 | [pendencias.md](05-pendencias.md) | As divergências entre fontes, a pendência contábil de ~R$ 30 mil e a senha exposta no histórico |
+| 06 | [migracao-nuvem.md](06-migracao-nuvem.md) | **Desde 11/12/2026:** a ida para a OCI aprovada pela diretoria, a entrada no Mekaverso por um proxy, o stack sem Airbyte e sem OpenMetadata e o que falta decidir |
 
 ## Como esta KB foi montada
 
