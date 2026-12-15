@@ -1,7 +1,8 @@
 # mk829-meka-dw: o Data Warehouse interno da Mekatronik
 
-> Este arquivo é o **roteador**: diz *o que ler antes de agir*. O conteúdo está nos capítulos de
+> Este arquivo é o **roteador** do projeto, versionado: diz *o que ler antes de agir*. O conteúdo está nos capítulos de
 > [`kb/`](kb/README.md). Padrão: "O Padrão da Casa" (`industrial-dataops/norma/padrao-da-casa`).
+> Preferência pessoal vai no seu `CLAUDE.md`, que fica fora do git e começa com `@AGENTS.md`.
 
 ## O projeto em cinco linhas
 
@@ -10,6 +11,15 @@
 - **Pilha:** Airbyte (abctl/kind) → PostgreSQL 14 → dbt via Airflow 3.1 + Cosmos → Power BI e Planilha de Gestão; catálogo no OpenMetadata 1.11.5.
 - **Onde roda:** VM Debian no Hyper-V, `192.168.0.157` (`meka-dw`, Tailscale `100.87.152.38`), usuário `mkadmin`.
 - **Fase:** produção e sustentação (desde mai/2026). O *projeto* MK829 (centro de custo) fechou em set/2026; o *ambiente* segue vivo e virou ferramenta oficial da Mekatronik em 11/12/2026, com **migração para a OCI e entrada no Mekaverso** aprovadas ([kb/11](kb/11-migracao-nuvem.md)). KB iniciada em 13/11/2026, unificada com a da `dev-hugo` em 11/12/2026.
+
+## Decisões do projeto
+
+- Nível de sigilo: não registrado; quem responde pelo projeto define.
+- Rastreabilidade: sem rastreador.
+- Commit local pelo assistente, por unidade conferida, sem pedir a cada vez: sim.
+  Push e merge sempre com autorização.
+- Branch de trabalho `dev-<nome>`, de volta à `main` em até uma semana.
+- Exceção à regra de binário no repositório: não registrada.
 
 ## Roteador
 
@@ -55,6 +65,20 @@
 - **Timeout de cliente Windows para 192.168.0.x** é rota do Tailscale (accept-routes), nunca senha ([kb/01](kb/01-infraestrutura-e-rede.md)).
 - **Usuário do Postgres do DW é `admin`, database `postgres`** (não `mkdw_db`); o `profiles.yaml` com `dbt_user` está desatualizado.
 - **Uma coluna de data virou texto** = um valor fora do padrão DD/MM/AAAA na planilha ([kb/06](kb/06-consumo-power-bi-e-sheets.md)).
+
+## Commits
+
+Conventional Commits em português: `tipo(escopo): assunto`, assunto no imperativo,
+minúsculo, sem ponto final, cabeçalho até 72 caracteres; o corpo diz o porquê. Tipos:
+`feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`,
+`revert`. Um commit por unidade lógica conferida. **Sem coautoria de IA**, nem no commit
+nem no PR. Rastreabilidade conforme as decisões acima; referência incerta interrompe o
+commit, nunca se inventa número. Texto completo: `referencia/agentes/regras-compartilhadas.md`
+do Padrão da Casa.
+
+Ao começar ou retomar: `git fetch`, compare com a remota e com a `main`, atualize só por
+fast-forward; merge, rebase ou conflito esperam quem responde pelo projeto. Se o
+`AGENTS.md` mudou, releia antes de continuar.
 
 ## Skills, comandos e convenções
 
