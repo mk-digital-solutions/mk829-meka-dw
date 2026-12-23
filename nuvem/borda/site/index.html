@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meka DW</title>
+<link rel="icon" href="/favicon.ico">
+<style>
+  :root { --tinta:#1d2733; --suave:#5d6b7a; --linha:#e3e7ec; --fundo:#f6f8fa; --azul:#026AEF; --marinho:#023659; --barro:#d97757; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--tinta); background:var(--fundo); }
+  header { display:flex; align-items:center; gap:12px; padding:14px 28px; background:#fff; border-bottom:1px solid var(--linha); }
+  header strong { font-size:18px; } header .quem { margin-left:auto; color:var(--suave); font-size:13px; }
+  header .quem a { color:var(--suave); }
+  .hero { background:linear-gradient(135deg, var(--marinho), var(--azul)); color:#fff; padding:44px 28px 52px; }
+  .hero div { max-width:1080px; margin:0 auto; }
+  .hero h1 { font-size:34px; margin:0 0 8px; letter-spacing:-.3px; }
+  .hero p { margin:0; max-width:720px; opacity:.92; font-size:17px; }
+  main { max-width:1080px; margin:-28px auto 0; padding:0 28px 40px; }
+  .numeros { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-bottom:22px; }
+  .numeros div { background:#fff; border:1px solid var(--linha); border-radius:12px; padding:14px 16px; box-shadow:0 2px 8px rgba(2,54,89,.06); }
+  .numeros b { display:block; font-size:26px; } .numeros span { color:var(--suave); font-size:13px; }
+  .cartoes { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; }
+  a.cartao { display:flex; gap:16px; align-items:flex-start; background:#fff; border:1px solid var(--linha); border-radius:14px;
+             padding:20px; text-decoration:none; color:inherit; transition:transform .12s, box-shadow .12s; }
+  a.cartao:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(2,54,89,.12); }
+  a.cartao img { width:64px; height:64px; flex:none; }
+  a.cartao h2 { margin:0 0 4px; font-size:18px; } a.cartao p { margin:0; color:var(--suave); font-size:14px; }
+  .ponto { display:inline-block; width:10px; height:10px; border-radius:50%; background:#bbb; margin-right:6px; vertical-align:middle; }
+  h3 { margin:34px 0 12px; font-size:17px; }
+  .fluxo { display:flex; flex-wrap:wrap; align-items:center; gap:8px; background:#fff; border:1px solid var(--linha); border-radius:14px; padding:18px; }
+  .fluxo .etapa { border:1px solid var(--linha); border-radius:10px; padding:10px 12px; min-width:150px; background:var(--fundo); }
+  .fluxo .etapa b { display:block; font-size:14px; } .fluxo .etapa span { font-size:12px; color:var(--suave); }
+  .fluxo .seta { color:var(--azul); font-size:20px; }
+  .fluxo .barro { border-color:var(--barro); background:#fdf1ec; }
+  footer { color:var(--suave); font-size:12px; text-align:center; padding:0 0 24px; }
+</style>
+</head>
+<body>
+<header>
+  <img src="/claudebyte.svg" alt="" width="30" height="30">
+  <strong>Meka DW</strong>
+  <span class="quem" id="quem"></span>
+</header>
+<section class="hero"><div>
+  <h1>O data warehouse de gestão da Mekatronik</h1>
+  <p>Cronogramas, alocação, Flowup e Agilizatronik num só lugar, atualizados de hora em hora e servidos ao Power BI
+     e à Planilha de Gestão. Agora na nuvem, com ingestão e catálogo feitos em casa.</p>
+</div></section>
+<main>
+  <div class="numeros">
+    <div><b id="n-estado"><span class="ponto"></span>…</b><span>saúde do ambiente</span></div>
+    <div><b id="n-tabelas">…</b><span>tabelas no DW</span></div>
+    <div><b id="n-tamanho">…</b><span>de dados</span></div>
+    <div><b id="n-extracao">…</b><span>última extração do Claude-byte</span></div>
+  </div>
+  <div class="cartoes">
+    <a class="cartao" href="/catalogo/">
+      <img src="/claudemetadata.svg" alt="">
+      <div><h2>Claude-Metadata</h2><p>O catálogo: o que é cada tabela e cada coluna, de onde vem e para onde vai. Busca por qualquer termo.</p></div>
+    </a>
+    <a class="cartao" href="/painel/">
+      <img src="/claudebyte.svg" alt="">
+      <div><h2>Saúde</h2><p>Extrações do Claude-byte, execuções das DAGs, memória, disco e certificado, a cada 5 minutos.</p></div>
+    </a>
+    <a class="cartao" href="/airflow/">
+      <img src="/airflow.svg" alt="">
+      <div><h2>Airflow</h2><p>A orquestração: extração, transformação com dbt e publicação. Pede o login do Airflow.</p></div>
+    </a>
+  </div>
+
+  <h3>Como o dado anda</h3>
+  <div class="fluxo">
+    <div class="etapa"><b>Fontes</b><span>Google Sheets, Flowup, Agilizatronik</span></div><span class="seta">→</span>
+    <div class="etapa barro"><b>Claude-byte</b><span>extração de hora em hora</span></div><span class="seta">→</span>
+    <div class="etapa"><b>raw → stg → int → mart</b><span>dbt orquestrado pelo Airflow</span></div><span class="seta">→</span>
+    <div class="etapa barro"><b>Claude-Metadata</b><span>descreve e documenta tudo</span></div><span class="seta">→</span>
+    <div class="etapa"><b>Power BI e Planilha de Gestão</b><span>quem decide lê aqui</span></div>
+  </div>
+</main>
+<footer>MK829 · Industrial DevOps/DataOps · Mekatronik</footer>
+<script>
+fetch("/oauth2/userinfo").then(r => r.ok ? r.json() : null).then(u => {
+  if (u && u.email) document.getElementById("quem").innerHTML = u.email + ' · <a href="/oauth2/sign_out?rd=/">sair</a>';
+}).catch(() => {});
+fetch("/painel/status.json", {cache: "no-store"}).then(r => r.json()).then(s => {
+  const ok = ["dw", "airflow", "maquina"].every(k => s[k] && s[k].ok);
+  const e = document.getElementById("n-estado");
+  e.innerHTML = '<span class="ponto" style="background:' + (ok ? "#1a7f37" : "#b54708") + '"></span>' + (ok ? "No ar" : "Atenção");
+  if (s.dw && s.dw.ok) {
+    document.getElementById("n-tabelas").textContent = s.dw.camadas.reduce((a, c) => a + c.tabelas, 0).toLocaleString("pt-BR");
+    document.getElementById("n-tamanho").textContent = (s.dw.bytes / 2 ** 30).toFixed(1).replace(".", ",") + " GB";
+    const ult = s.dw.extracoes.map(x => x.ultimo_ok).filter(Boolean).sort().pop();
+    document.getElementById("n-extracao").textContent = ult ? new Date(ult).toLocaleString("pt-BR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) : "aguardando";
+  }
+}).catch(() => { document.getElementById("n-estado").textContent = "sem painel"; });
+</script>
+</body>
+</html>

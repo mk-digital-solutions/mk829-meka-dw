@@ -1,10 +1,17 @@
 # Borda do meka-dw na nuvem: nginx na 443, unico ponto de entrada da maquina (norma, secao 14).
 # Mesmo desenho da borda da shaman: roteador por ALPN na 443, certificado do acme.sh do host (TLS-ALPN-01).
-# Sobe em /data/apps/meka-dw/borda. Login por senha (htpasswd) ate o proxy do Mekaverso entrar (kb/11).
+# Login: oauth2-proxy com o Google da Mekatronik, so para quem esta em segredos/emails-autorizados
+# (mesmo desenho da borda da peon). Sobe em /data/apps/meka-dw/borda.
 name: borda
+
+x-log: &log
+  logging:
+    driver: json-file
+    options: { max-size: "20m", max-file: "5" }
 
 services:
   nginx:
+    <<: *log
     image: nginx:1.28-alpine
     container_name: borda-nginx
     restart: unless-stopped
@@ -16,12 +23,33 @@ services:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./nginx/conf.d:/etc/nginx/conf.d:ro
       - ./nginx/stream.d:/etc/nginx/stream.d:ro
+      - ./site:/srv/site:ro
       - /data/certs/dw:/certs:ro
-      - /data/apps/meka-dw/segredos/htpasswd:/etc/nginx/htpasswd:ro
       - /data/apps/meka-dw/catalogo-site:/srv/catalogo:ro
-    logging:
-      driver: json-file
-      options: { max-size: "20m", max-file: "5" }
+      - /data/apps/meka-dw/painel-site:/srv/painel:ro
+    depends_on: [oauth2-proxy]
+
+  oauth2-proxy:
+    <<: *log
+    image: quay.io/oauth2-proxy/oauth2-proxy:v7.7.1
+    container_name: borda-oauth2-proxy
+    restart: unless-stopped
+    env_file: /data/apps/meka-dw/segredos/oauth.env   # OAUTH2_PROXY_CLIENT_ID, _CLIENT_SECRET, _COOKIE_SECRET
+    environment:
+      OAUTH2_PROXY_PROVIDER: google
+      OAUTH2_PROXY_AUTHENTICATED_EMAILS_FILE: /etc/oauth2-proxy/emails-autorizados
+      OAUTH2_PROXY_REDIRECT_URL: https://dw.mekatronik.com.br/oauth2/callback
+      OAUTH2_PROXY_HTTP_ADDRESS: 0.0.0.0:4180
+      OAUTH2_PROXY_UPSTREAMS: static://202
+      OAUTH2_PROXY_REVERSE_PROXY: "true"
+      OAUTH2_PROXY_SET_XAUTHREQUEST: "true"
+      OAUTH2_PROXY_SKIP_PROVIDER_BUTTON: "true"
+      OAUTH2_PROXY_COOKIE_SECURE: "true"
+      OAUTH2_PROXY_COOKIE_EXPIRE: 168h
+      OAUTH2_PROXY_COOKIE_NAME: _meka_dw
+      OAUTH2_PROXY_WHITELIST_DOMAINS: dw.mekatronik.com.br
+    volumes:
+      - ./emails-autorizados:/etc/oauth2-proxy/emails-autorizados:ro
 
 networks:
   default:

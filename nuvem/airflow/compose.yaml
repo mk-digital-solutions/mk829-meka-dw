@@ -179,6 +179,24 @@ services:
       <<: *airflow-common-env
       AIRFLOW_LOG_RETENTION_DAYS: ${AIRFLOW_LOG_RETENTION_DAYS:-90}
 
+  # Painel de saúde (nuvem/painel): lê DW, metadados do Airflow e a máquina a cada 5 min e grava a
+  # página estática que a borda serve em /painel/. Só leitura.
+  painel:
+    <<: *airflow-common
+    entrypoint: ["python", "-u", "/opt/painel/painel.py"]
+    command: []
+    environment:
+      <<: *airflow-common-env
+      PAINEL_SAIDA: /srv/painel
+      PAINEL_DISCO: /data
+    volumes:
+      - ../painel:/opt/painel:ro
+      - /data/apps/meka-dw/painel-site:/srv/painel
+      - /data/certs/dw:/certs:ro
+      - /data:/data:ro
+    healthcheck:
+      disable: true
+
   # Migra o banco, cria o admin e acerta dono das pastas. Roda e sai.
   airflow-init:
     <<: *airflow-common
