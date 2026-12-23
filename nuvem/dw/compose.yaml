@@ -32,7 +32,7 @@ services:
       - -c
       - log_min_duration_statement=5000
       - -c
-      - timezone=America/Recife
+      - timezone=Etc/UTC   # o de produção (recon de 23/12/2026): now(), current_date e texto de timestamptz iguais
     volumes:
       - dw-db-data:/var/lib/postgresql/data
       - ./init:/docker-entrypoint-initdb.d:ro
