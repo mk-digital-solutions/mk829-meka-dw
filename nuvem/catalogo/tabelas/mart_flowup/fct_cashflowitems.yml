@@ -1,0 +1,47 @@
+schema: mart_flowup
+tabela: fct_cashflowitems
+descricao: Lançamentos do fluxo de caixa do Flowup (contas a pagar e a receber). Cada linha é um item financeiro
+  com valor, data, vencimento (DueDate), tipo (entrada/saída), categoria, centro de custo, fornecedor, cliente,
+  conta bancária e situação de execução/pagamento. Tabela financeira central.
+camada: mart
+fonte: Flowup (MySQL)
+dominio: Meka DW
+dono: mkadmin
+tier: Tier2
+colunas:
+  Id: Identificador único do lançamento financeiro.
+  Date: Data do lançamento.
+  Type: Tipo do lançamento (entrada/saída).
+  Value: Valor do lançamento.
+  Rebate: Desconto/abatimento aplicado.
+  DueDate: Data de vencimento.
+  CheckNum: Número do cheque (quando aplicável).
+  Executed: Indica se o lançamento foi executado/baixado.
+  Client_Id: Identificador do cliente.
+  Generated: 'Indica se foi gerado automaticamente (ex.: recorrência).'
+  Parent_Id: Identificador do lançamento pai (parcelamento/recorrência).
+  Person_Id: Identificador da pessoa associada.
+  Scheduled: Indica se o lançamento está agendado.
+  Timestamp: Data/hora de registro/atualização (controle do Flowup).
+  Company_Id: Identificador da empresa.
+  BilledValue: Valor faturado.
+  Category_Id: Identificador da categoria de fluxo de caixa.
+  Description: Descrição do lançamento.
+  InvoiceDate: Data da nota fiscal.
+  Supplier_Id: Identificador do fornecedor.
+  Transfer_Id: Identificador da transferência entre contas.
+  CostCenter_Id: Identificador do centro de custo.
+  ImportInfo_Id: Identificador da informação de importação (origem do lançamento).
+  InvoiceNumber: Número da nota fiscal.
+  PrevisionEmit: Data prevista de emissão.
+  RefundedValue: Valor reembolsado.
+  TransactionId: Identificador da transação (conciliação bancária).
+  BankAccount_Id: Identificador da conta bancária.
+  CompetenceDate: Data de competência.
+  ApprovedPayment: Indica se o pagamento foi aprovado.
+  ExpectedTaxName: Nome do imposto previsto.
+  ApprovedPaymentDate: Data de aprovação do pagamento.
+  ServiceSaleInvoice_Id: Identificador da nota de venda de serviço relacionada.
+  AlternativeDescription: Descrição alternativa do lançamento.
+  ApprovedPaymentUser_Id: Identificador do usuário que aprovou o pagamento.
+  RecurrentAsGenerated_Id: Identificador do lançamento recorrente que o gerou.

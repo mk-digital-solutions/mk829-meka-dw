@@ -1,0 +1,24 @@
+schema: mart_cronogramas
+tabela: fct_banco
+descricao: 'Gold: ''banco'' final dos cronogramas (unificação das tabelas mkXXX_00___BANCO de todos os cronogramas,
+  com nulos numéricos -> 0 e texto -> '''').'
+camada: mart
+fonte: Planilhas de cronograma (Google Sheets)
+dominio: Meka DW
+dono: mkadmin
+tier: Tier2
+colunas:
+  codigo_cronograma: Código do cronograma (mkXXX) extraído do nome da tabela de origem.
+  tabela_origem: Nome da tabela raw de origem (gerado na unificação dos cronogramas).
+  _: Coluna auxiliar/índice herdada da planilha de origem.
+  MK: Código MK do item/cronograma.
+  Imped_: Impedimento registrado.
+  Esforco: Esforço estimado.
+  Estoque: Estoque.
+  Status_Data: Data do status.
+  Status_Comentario: Comentário do status.
+  Data_de_Conclusao: Data de conclusão.
+  Licoes_Aprendidas: Lições aprendidas.
+  Responsavel_Pendencia: Responsável pela pendência.
+  Fora_de_Orcamento: Indica se está fora do orçamento.
+  Valor_entregue__Cliente_: Valor entregue ao cliente (numérico).

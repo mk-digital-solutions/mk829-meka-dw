@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Claude-Metadata</title>
+  <defs>
+    <clipPath id="cut"><circle cx="888" cy="256" r="655"/></clipPath>
+    <!-- respiro entre o motivo e o resto, para ler em tamanho pequeno -->
+    <mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="#fff"/>
+      <g fill="#000" stroke="#000" stroke-width="28" stroke-linejoin="round">
+    <circle cx="190" cy="372" r="92"/>
+    <path d="M124,438 L66,496" stroke-width="72"/></g>
+    </mask>
+  </defs>
+  <g mask="url(#gap)">
+    <!-- arco externo do simbolo Mekatronik (azul Pantone 285 C) -->
+    <path clip-path="url(#cut)" fill="#026AEF" fill-rule="evenodd"
+          d="M-20,256 a246,246 0 1,0 492,0 a246,246 0 1,0 -492,0 Z
+             M48,256 a178,178 0 1,0 356,0 a178,178 0 1,0 -356,0 Z"/>
+    <!-- mascote: homenagem original em argila #D97757, no lugar do disco do simbolo -->
+    <g>
+    <rect x="118" y="96" width="198" height="22" fill="#D97757"/>
+    <rect x="96" y="118" width="242" height="110" fill="#D97757"/>
+    <rect x="74" y="140" width="22" height="44" fill="#D97757"/>
+    <rect x="338" y="140" width="22" height="44" fill="#D97757"/>
+    <rect x="118" y="228" width="22" height="44" fill="#D97757"/>
+    <rect x="162" y="228" width="22" height="44" fill="#D97757"/>
+    <rect x="250" y="228" width="22" height="44" fill="#D97757"/>
+    <rect x="294" y="228" width="22" height="44" fill="#D97757"/>
+    <rect x="162" y="140" width="22" height="44" fill="#1F1A17"/>
+    <rect x="250" y="140" width="22" height="44" fill="#1F1A17"/>
+    </g>
+  </g>
+  <!-- Claude-Metadata: lupa sobre um grafo de lineage -->
+  <g>
+    <g stroke="#D97757" stroke-width="12">
+      <line x1="160" y1="334" x2="160" y2="404"/>
+      <line x1="160" y1="334" x2="226" y2="404"/>
+    </g>
+    <circle cx="160" cy="334" r="20" fill="#D97757"/>
+    <circle cx="160" cy="404" r="20" fill="#D97757"/>
+    <circle cx="226" cy="404" r="20" fill="#D97757"/>
+    <circle cx="190" cy="372" r="78" fill="none" stroke="#026AEF" stroke-width="30"/>
+    <path d="M124,438 L66,496" stroke="#026AEF" stroke-width="44" stroke-linecap="butt"/>
+  </g>
+</svg>

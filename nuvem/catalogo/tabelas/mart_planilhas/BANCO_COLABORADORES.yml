@@ -1,0 +1,18 @@
+schema: mart_planilhas
+tabela: BANCO_COLABORADORES
+descricao: Cadastro de colaboradores (equipe, custo, empresa, fornecedor e nomes - completo, Flowup e abreviado).
+camada: mart
+fonte: Planilhas de alocação e cadastros (Google Sheets)
+dominio: Meka DW
+dono: mkadmin
+tier: Tier2
+colunas:
+  EQUIPE: Equipe do colaborador.
+  No_A1: Número/índice do colaborador (coluna A1 da planilha).
+  __CUSTO: Custo do colaborador.
+  EMPRESA: Empresa.
+  NOME_B1: Nome do colaborador (coluna B1 da planilha).
+  STATUS_: Status do colaborador.
+  FORNECEDOR: Fornecedor associado.
+  NOME_FLOWUP: Nome do colaborador no Flowup.
+  NOME_ABREVIADO: Nome abreviado.

@@ -1,0 +1,14 @@
+schema: mart_flowup
+tabela: fct_tags
+descricao: Cadastro de tags/etiquetas (nome, cor e situação) usadas para classificar tarefas. A associação com tarefas
+  está em fct_tagtasks.
+camada: mart
+fonte: Flowup (MySQL)
+dominio: Meka DW
+dono: mkadmin
+tier: Tier2
+colunas:
+  Id: Identificador único da tag.
+  Name: Nome da tag/etiqueta.
+  Color: Cor da tag (hex).
+  Active: Indica se a tag está ativa.

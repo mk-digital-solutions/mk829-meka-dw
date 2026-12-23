@@ -1,0 +1,20 @@
+schema: mart_flowup
+tabela: fct_productsaleitems
+descricao: 'Itens das vendas de produtos (uma linha por produto vendido): venda de origem, produto, quantidade,
+  valor, desconto e custos adicionais. Detalha fct_productsales.'
+camada: mart
+fonte: Flowup (MySQL)
+dominio: Meka DW
+dono: mkadmin
+tier: Tier2
+colunas:
+  Id: Identificador único do item de venda.
+  Guid: Identificador global (GUID) do item.
+  Value: Valor do item.
+  Sale_Id: Identificador da venda (fct_productsales).
+  Discount: Desconto aplicado ao item.
+  Quantity: Quantidade vendida.
+  Timestamp: Data/hora de registro/atualização (controle do Flowup).
+  Product_Id: Identificador do produto.
+  Description: Descrição do item.
+  AdditionalCosts: Custos adicionais do item.

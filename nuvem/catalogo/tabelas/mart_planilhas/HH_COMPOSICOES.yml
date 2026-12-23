@@ -1,0 +1,16 @@
+schema: mart_planilhas
+tabela: HH_COMPOSICOES
+descricao: 'Composição de horas-homem (HH) por cargo: quantidade de HH, valor do HH, comissão e valor previsto,
+  vinculados ao CC/composição.'
+camada: mart
+fonte: Planilhas de alocação e cadastros (Google Sheets)
+dominio: Meka DW
+dono: mkadmin
+tier: Tier1
+colunas:
+  CARGO: Cargo/função.
+  QUANT_HH: Quantidade de horas-homem (HH).
+  VALOR_HH: Valor do HH (R$/hora).
+  COMISSAO: Comissão.
+  Valor_HH_Prev_: Valor de HH previsto.
+  CONCAT_CC___Composicao: Chave de concatenação CC + composição.

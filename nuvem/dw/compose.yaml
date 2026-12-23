@@ -1,0 +1,55 @@
+# Banco do Meka DW na nuvem: PostgreSQL 16, restaurado do pg_dump -Fc do on-prem (kb/11).
+# Mesmo nome de database (postgres) e de usuario (admin) do on-prem, para o dbt e o Power BI nao mudarem.
+# Sem porta publicada: Airflow e borda falam pela datahub-net. O caminho do Power BI (5432 com TLS,
+# so para o IP do gateway) e excecao a decidir (kb/10 E5); quando entrar, publica aqui.
+name: dw
+
+services:
+  dw-db:
+    image: postgres:16
+    container_name: dw-db
+    restart: unless-stopped
+    shm_size: 1g
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: ${PG_PASSWORD:?defina PG_PASSWORD no .env}
+      POSTGRES_DB: postgres
+      TZ: America/Recife
+    command:
+      - postgres
+      - -c
+      - shared_buffers=4GB
+      - -c
+      - effective_cache_size=12GB
+      - -c
+      - work_mem=64MB
+      - -c
+      - maintenance_work_mem=1GB
+      - -c
+      - max_connections=100
+      - -c
+      - wal_compression=on
+      - -c
+      - log_min_duration_statement=5000
+      - -c
+      - timezone=America/Recife
+    volumes:
+      - dw-db-data:/var/lib/postgresql/data
+      - ./init:/docker-entrypoint-initdb.d:ro
+      - /data/apps/meka-dw/restore:/restore:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "admin", "-d", "postgres"]
+      interval: 10s
+      retries: 5
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
+
+volumes:
+  dw-db-data:
+    name: dw-db-data
+
+networks:
+  default:
+    name: datahub-net
+    external: true

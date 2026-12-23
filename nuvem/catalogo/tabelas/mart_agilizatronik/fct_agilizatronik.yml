@@ -1,0 +1,27 @@
+schema: mart_agilizatronik
+tabela: fct_agilizatronik
+descricao: 'Gold: tickets do Agilizatronik tratados (limpeza de HTML, extração de campos de JSON e normalização
+  de status; nulos numéricos -> 0 e texto -> ''''). Origem: OData do Agilizatronik ingerido via Airbyte.'
+camada: mart
+fonte: Agilizatronik (OData)
+dominio: Meka DW
+dono: mkadmin
+tier: Tier1
+colunas:
+  ID_: Identificador do ticket no Agilizatronik.
+  Body: Descrição do ticket com tags HTML removidas e espaços colapsados.
+  Status: 'Status do ticket sem o prefixo _N_ (ex.: COMPLETED).'
+  Priority: Prioridade do ticket sem o prefixo _N_.
+  Followers: Lista de nomes (FullName) dos seguidores, separados por vírgula.
+  Department: Descrição do departamento (extraída do JSON).
+  Estimation: Estimativa do ticket.
+  TicketType: Descrição do tipo de ticket (extraída do JSON).
+  CanBeClosed: Indica se o ticket pode ser fechado.
+  changedDate: Data da última alteração.
+  createdDate: Data de criação.
+  Accountables: Lista de e-mails dos responsáveis, separados por vírgula.
+  ExpectedDate: Data esperada de conclusão.
+  Satisfaction: Nota de satisfação.
+  BriefDescription: Descrição resumida do ticket.
+  RequesterDepartment: Descrição do departamento solicitante (extraída do JSON).
+  IsConclusionNotified: Indica se a conclusão foi notificada.

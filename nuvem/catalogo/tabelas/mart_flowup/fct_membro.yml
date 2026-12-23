@@ -1,0 +1,14 @@
+schema: mart_flowup
+tabela: fct_membro
+descricao: 'Cadastro de membros (colaboradores) do Flowup: identificador, nome, e-mail e data de desativação (quando
+  o membro deixou de estar ativo).'
+camada: mart
+fonte: Flowup (MySQL)
+dominio: Meka DW
+dono: mkadmin
+tier: Tier2
+colunas:
+  Id: Identificador único do membro (colaborador).
+  Nome: Nome do membro.
+  Email: E-mail do membro.
+  DataDesativacao: Data de desativação do membro (quando aplicável).

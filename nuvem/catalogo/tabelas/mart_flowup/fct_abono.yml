@@ -1,0 +1,16 @@
+schema: mart_flowup
+tabela: fct_abono
+descricao: Abonos de horas dos membros em projetos (data do abono, membro, projeto, quantidade de horas abonadas
+  e descrição/justificativa).
+camada: mart
+fonte: Flowup (MySQL)
+dominio: Meka DW
+dono: mkadmin
+tier: Tier2
+colunas:
+  Id: Identificador único do abono.
+  DataAbono: Data do abono.
+  Descricao: Descrição/justificativa do abono.
+  Membro_Id: Identificador do membro abonado.
+  Projeto_Id: Identificador do projeto.
+  ValorHoras: Quantidade de horas abonadas.

@@ -1,0 +1,26 @@
+schema: mart_flowup
+tabela: fct_boards
+descricao: Quadros/projetos do Flowup (nome, datas de início e fim, dono, visibilidade, se é Gantt/template, status
+  template, centro de custo e venda de serviço associada). Representa os projetos.
+camada: mart
+fonte: Flowup (MySQL)
+dominio: Meka DW
+dono: mkadmin
+tier: Tier2
+colunas:
+  Id: Identificador único do quadro/projeto.
+  Name: Nome do quadro.
+  Active: Indica se o quadro está ativo.
+  EndDate: Data de término planejada.
+  IsGantt: Indica se o quadro usa visão de Gantt.
+  OwnerId: Identificador do dono do quadro.
+  Archived: Indica se o quadro está arquivado.
+  IsPrivate: Indica se o quadro é privado.
+  SortOrder: Ordem de exibição.
+  StartDate: Data de início planejada.
+  IsTemplate: Indica se é um modelo (template).
+  Description: Descrição do quadro.
+  RealEndDate: Data de término real.
+  CostCenterId: Identificador do centro de custo.
+  ServiceSaleId: Identificador da venda de serviço associada.
+  StatusTemplateId: Identificador do template de status usado.

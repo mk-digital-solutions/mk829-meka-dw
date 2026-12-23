@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude-Metadata · Catálogo do Meka DW</title>
+<link rel="icon" href="favicon-claudemetadata.ico">
+<style>
+  :root { --tinta:#1d2733; --suave:#5d6b7a; --linha:#e3e7ec; --fundo:#f6f8fa; --marca:#c8102e; --barro:#d97757; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--tinta); background:var(--fundo); }
+  header { display:flex; align-items:center; gap:14px; padding:14px 24px; background:#fff; border-bottom:1px solid var(--linha); position:sticky; top:0; z-index:2; }
+  header img { width:40px; height:40px; }
+  header h1 { font-size:18px; margin:0; }
+  header small { color:var(--suave); display:block; font-weight:400; font-size:12px; }
+  header input { margin-left:auto; width:min(420px,45vw); padding:8px 12px; border:1px solid var(--linha); border-radius:8px; font:inherit; }
+  nav { display:flex; gap:6px; flex-wrap:wrap; padding:10px 24px; }
+  nav button { border:1px solid var(--linha); background:#fff; border-radius:999px; padding:4px 12px; font:inherit; font-size:13px; cursor:pointer; }
+  nav button.ativo { background:var(--tinta); color:#fff; border-color:var(--tinta); }
+  main { display:grid; grid-template-columns:minmax(260px,340px) 1fr; gap:16px; padding:0 24px 24px; }
+  #lista { background:#fff; border:1px solid var(--linha); border-radius:10px; max-height:calc(100vh - 150px); overflow:auto; }
+  #lista div { padding:8px 12px; border-bottom:1px solid var(--linha); cursor:pointer; }
+  #lista div:hover, #lista div.sel { background:#fdf1ec; }
+  #lista .s { color:var(--suave); font-size:12px; }
+  .tag { display:inline-block; font-size:11px; padding:1px 7px; border-radius:999px; background:#eef1f4; color:var(--suave); margin-left:4px; }
+  .tag.t1 { background:#fde3e6; color:var(--marca); }
+  .tag.sem { background:#fff4d6; color:#8a6100; }
+  #det { background:#fff; border:1px solid var(--linha); border-radius:10px; padding:18px 22px; min-height:300px; }
+  #det h2 { margin:0 0 4px; font-size:20px; }
+  #det .meta { color:var(--suave); font-size:13px; margin-bottom:12px; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--linha); vertical-align:top; }
+  th { color:var(--suave); font-weight:600; font-size:12px; }
+  code { font-size:13px; background:#f1f3f5; padding:1px 5px; border-radius:4px; }
+  .lin { margin-top:18px; font-size:14px; }
+  .lin li { margin:2px 0; }
+  footer { color:var(--suave); font-size:12px; padding:0 24px 18px; }
+</style>
+</head>
+<body>
+<header>
+  <img src="claudemetadata.svg" alt="">
+  <h1>Claude-Metadata<small>Catálogo do Meka DW · <span id="gerado"></span></small></h1>
+  <input id="busca" placeholder="Buscar tabela, coluna ou descrição" autocomplete="off">
+</header>
+<nav id="filtros"></nav>
+<main>
+  <section id="lista"></section>
+  <section id="det"><p style="color:var(--suave)">Escolha uma tabela à esquerda.</p></section>
+</main>
+<footer>Fonte: <code>nuvem/catalogo/tabelas/*.yml</code> no repositório mk829-meka-dw. Descrições aplicadas no banco como <code>COMMENT ON</code> ao fim de cada ciclo. Também em <a href="catalogo.json">catalogo.json</a>.</footer>
+<script>
+const D = /*DADOS*/null;
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt = n => n == null ? "" : Number(n).toLocaleString("pt-BR");
+const tam = b => b == null ? "" : b > 1e9 ? (b/1e9).toFixed(1)+" GB" : b > 1e6 ? (b/1e6).toFixed(1)+" MB" : (b/1e3).toFixed(0)+" kB";
+document.getElementById("gerado").textContent = "atualizado em " + D.gerado_em;
+const camada = t => t.schema.split("_")[0];
+let filtro = "mart", sel = null;
+const camadas = ["mart","int","stg","raw","public","todas"];
+const nav = document.getElementById("filtros");
+camadas.forEach(c => { const b = document.createElement("button"); b.textContent = c; b.onclick = () => { filtro = c; desenhar(); }; nav.appendChild(b); });
+function bate(t, q) {
+  if (!q) return true;
+  q = q.toLowerCase();
+  return (t.schema+"."+t.tabela).toLowerCase().includes(q) || (t.descricao||"").toLowerCase().includes(q)
+    || t.colunas.some(c => c.nome.toLowerCase().includes(q) || (c.descricao||"").toLowerCase().includes(q));
+}
+function desenhar() {
+  [...nav.children].forEach(b => b.classList.toggle("ativo", b.textContent === filtro));
+  const q = document.getElementById("busca").value.trim();
+  const ts = D.tabelas.filter(t => (filtro === "todas" || camada(t) === filtro) && bate(t, q));
+  const l = document.getElementById("lista");
+  l.innerHTML = ts.map((t, i) => `<div data-i="${D.tabelas.indexOf(t)}" class="${sel === D.tabelas.indexOf(t) ? "sel" : ""}">
+    ${esc(t.tabela)}${t.tier === "Tier1" ? '<span class="tag t1">Tier1</span>' : ""}${!t.descricao ? '<span class="tag sem">sem descrição</span>' : ""}
+    <div class="s" style="padding:0;border:0">${esc(t.schema)} · ${t.colunas.length} colunas${t.linhas_estimadas != null ? " · ~" + fmt(t.linhas_estimadas) + " linhas" : ""}</div></div>`).join("")
+    || '<p style="padding:12px;color:var(--suave)">Nada encontrado.</p>';
+  l.querySelectorAll(":scope > div").forEach(d => d.onclick = () => { sel = +d.dataset.i; detalhe(); desenhar(); });
+}
+function detalhe() {
+  const t = D.tabelas[sel], fq = t.schema + "." + t.tabela;
+  const lin = D.linhagem.filter(e => [e.de, e.para].some(x => x.includes(fq) || x.includes(t.schema + ".<")));
+  document.getElementById("det").innerHTML = `
+    <h2>${esc(t.tabela)}</h2>
+    <div class="meta"><code>${esc(fq)}</code>${t.tier ? ' <span class="tag ' + (t.tier === "Tier1" ? "t1" : "") + '">' + esc(t.tier) + "</span>" : ""}
+      ${t.fonte ? " · fonte: " + esc(t.fonte) : ""}${t.dono ? " · dono: " + esc(t.dono) : ""}
+      ${t.linhas_estimadas != null ? " · ~" + fmt(t.linhas_estimadas) + " linhas · " + tam(t.bytes) : ""}
+      ${t.ausente_no_banco ? ' <span class="tag sem">documentada, ainda não existe no banco</span>' : ""}</div>
+    <p>${esc(t.descricao) || '<span style="color:var(--suave)">Sem descrição no catálogo.</span>'}</p>
+    <table><thead><tr><th>#</th><th>coluna</th><th>tipo</th><th>descrição</th></tr></thead><tbody>
+    ${t.colunas.map((c, i) => `<tr><td>${i + 1}</td><td><code>${esc(c.nome)}</code></td><td>${esc(c.tipo)}</td><td>${esc(c.descricao)}</td></tr>`).join("")}
+    </tbody></table>
+    ${lin.length ? '<div class="lin"><strong>Linhagem</strong><ul>' + lin.map(e => `<li><code>${esc(e.de)}</code> → <code>${esc(e.para)}</code> <span class="s" style="color:var(--suave)">(${esc(e.por)})</span></li>`).join("") + "</ul></div>" : ""}`;
+}
+document.getElementById("busca").oninput = desenhar;
+desenhar();
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+schema: mart_planilhas
+tabela: COMPOSICAO_PROJETOS
+descricao: Composição de custos e horas-homem (HH) dos projetos, detalhada por cargo (alocação, HH previsto, comissões),
+  além de valores previstos, lucro, impostos e dados comerciais do pedido. Tabela ampla (~180 colunas).
+camada: mart
+fonte: Planilhas de alocação e cadastros (Google Sheets)
+dominio: Meka DW
+dono: mkadmin
+tier: Tier1
+colunas:
+  CC: Centro de custo.
+  ID: Identificador do projeto.
+  Pedido: Número do pedido.
+  No_Pedido: Número do pedido.
+  Empresa: Empresa.
+  Tipo_PR: Tipo de PR.
+  Outros: Outros custos.
+  Deslocamento: Custo de deslocamento.
+  Alimentacao: Custo de alimentação.
+  Lucro_Previsto: Lucro previsto.
+  Valor_Entregue: Valor entregue.
+  Descricao_Projeto: Descrição do projeto.
+  Data_Atualizacao: Data de atualização.
+  Data_de_Emissao_do_Pedido: Data de emissão do pedido.
+  Data_de_Conclusao_Prevista: Data de conclusão prevista.
+  Data_de_Fechamento_Comercial: Data de fechamento comercial.
+  Condicao_de_Pagamento: Condição de pagamento.
+  Indicador_da_Oportunidade: Indicador da oportunidade.
+  Responsavel_Oportunidade: Responsável pela oportunidade.
+  Responsavel_Comercial: Responsável comercial.
+  Planilha_de_Resultado: Planilha de resultado associada.
+  CONCAT_CC___Composicao: Chave de concatenação CC + composição.
+  Valor_Pedido_Produto: Valor do pedido de produto.
+  Valor_Pedido_Servicos: Valor do pedido de serviços.
+  Valor_Materiais_Prev_: Valor de materiais previsto.
+  Valor_Outros_Prev_: Valor de 'outros' previsto.
+  Valor_Adm__Prev_: Valor administrativo previsto.
+regras_colunas:
+- prefixo: HH_
+  descricao: Horas-homem previstas do cargo na composição.
+- prefixo: Comissao_
+  descricao: Comissão prevista do cargo na composição.
+- prefixo: Valor_
+  descricao: Valor previsto do item na composição.
+- prefixo: ''
+  descricao: Alocação ou quantidade do cargo na composição.

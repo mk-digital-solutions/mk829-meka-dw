@@ -1,0 +1,28 @@
+# Configuração do Claude-byte: uma entrada por planilha/fonte, no lugar das ~250 conexões do Airbyte.
+# O fontes.yaml real é gerado do estado do Airbyte (recon: airbyte/db/connection.json, actor.json)
+# por gerar_fontes.py e revisado à mão. Não leva segredo: credencial fica no .env da VM.
+sheets:
+  - nome: mk829                         # cronograma
+    spreadsheet_id: "<id da planilha>"
+    schema: raw_cronogramas
+    prefixo: mk829_                      # sempre minúsculo (regra 1 do AGENTS.md)
+    abas: ["00 - ATIVIDADES", "00 - BANCO", "00 - ENTREGAS"]
+  - nome: wollace_dantas                 # alocação individual
+    spreadsheet_id: "<id da planilha>"
+    schema: public
+    prefixo: wollace_dantas_
+    abas: [BANCO_BI]
+  - nome: pa
+    spreadsheet_id: "<id da planilha>"
+    schema: public
+    abas: [{aba: "COMPOSIÇÃO PROJETOS", tabela: COMPOSICAO_PROJETOS}]
+flowup:
+  schema: raw_flowup
+  prefixo: fct_
+  tabelas: [reportagem, membro, cashflowitems, costcenters, suppliers, abono, tagtasks, boards, status, tags,
+            productsales, productsaleitems, products, servicesales]
+odata:
+  - nome: agilizatronik
+    schema: raw_agilizatronik
+    tabela: fct_Meka_OData_Agilizatronik
+    url_env: AGILIZA_ODATA_URL

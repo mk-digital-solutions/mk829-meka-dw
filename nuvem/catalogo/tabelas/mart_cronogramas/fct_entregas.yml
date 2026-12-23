@@ -1,0 +1,32 @@
+schema: mart_cronogramas
+tabela: fct_entregas
+descricao: 'Gold: entregas finais dos cronogramas (unificação das tabelas mkXXX_00___ENTREGAS, com nulos numéricos
+  -> 0 e texto -> '''').'
+camada: mart
+fonte: Planilhas de cronograma (Google Sheets)
+dominio: Meka DW
+dono: mkadmin
+tier: Tier2
+colunas:
+  codigo_cronograma: Código do cronograma (mkXXX) extraído do nome da tabela de origem.
+  tabela_origem: Nome da tabela raw de origem (gerado na unificação dos cronogramas).
+  _: Coluna auxiliar/índice herdada da planilha de origem.
+  ENTREGA: Nome/descrição da entrega.
+  SEGMENTO: Segmento.
+  _CLIENTE_: Cliente.
+  RESPONSAVEL: Responsável pela entrega.
+  E_A_P__ENTREGA: EAP da entrega.
+  CENTRO_DE_CUSTO: Centro de custo.
+  DATA_DE_INICIO: Data de início.
+  COMISSAO_GESTAO: Comissão de gestão.
+  DATA_DE_CONCLUSAO: Data de conclusão.
+  No_EAP_ATIVIDADE: Número da EAP da atividade.
+  FAT__PESSOAL_GESTAO: Faturamento pessoal de gestão.
+  DATA_DE_INICIO__LINHA_DE_BASE_: Data de início conforme linha de base (baseline).
+  DATA_DE_CONCLUSAO__LINHA_DE_BASE_: Data de conclusão conforme linha de base (baseline).
+  RESPONSAVEL_GESTAO: Responsável de gestão.
+  COMISSAO: Comissão.
+  FAT. PRODUTO: Faturamento de produto.
+  FAT. SERVICO: Faturamento de serviço.
+  FAT. PESSOAL PRD.: Faturamento pessoal de produção.
+  FAT. PESSOAL SERV.: Faturamento pessoal de serviço.

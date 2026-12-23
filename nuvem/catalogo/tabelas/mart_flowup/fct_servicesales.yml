@@ -1,0 +1,38 @@
+schema: mart_flowup
+tabela: fct_servicesales
+descricao: Cabeçalho das vendas de serviços (data, número, total, cliente, tipo de serviço, recorrência, aprovação,
+  versão, impostos - ISS/retenções -, conta bancária e centro de custo).
+camada: mart
+fonte: Flowup (MySQL)
+dominio: Meka DW
+dono: mkadmin
+tier: Tier2
+colunas:
+  Id: Identificador único da venda de serviço.
+  Date: Data da venda.
+  Notes: Observações.
+  Serie: Série da nota/venda.
+  Total: Valor total da venda.
+  Closed: Indica se a venda está fechada.
+  User_Id: Identificador do usuário que registrou a venda.
+  Canceled: Indica se a venda foi cancelada.
+  IsActual: Indica se é a versão vigente/atual.
+  Client_Id: Identificador do cliente.
+  Delivered: Indica se a venda foi entregue.
+  Timestamp: Data/hora de registro/atualização (controle do Flowup).
+  Company_Id: Identificador da empresa.
+  IsApproved: Indica se a venda foi aprovada.
+  SaleNumber: Número da venda.
+  isRecurring: Indica se a venda é recorrente.
+  CostCenterId: Identificador do centro de custo.
+  BankAccountId: Identificador da conta bancária.
+  VersionNumber: Número da versão da venda.
+  ServiceType_Id: Identificador do tipo de serviço.
+  BankAgreement_Id: Identificador do convênio bancário.
+  IsWithHoldingISS: Indica se há retenção de ISS.
+  ParentVersion_Id: Identificador da versão pai.
+  RecurringSale_Id: Identificador da venda recorrente de origem.
+  WithholdingTaxes: Impostos retidos.
+  ServiceSubType_Id: Identificador do subtipo de serviço.
+  ShippingDetails_Id: Identificador dos detalhes de envio.
+  ParentRecurringSale_Id: Identificador da venda recorrente pai.

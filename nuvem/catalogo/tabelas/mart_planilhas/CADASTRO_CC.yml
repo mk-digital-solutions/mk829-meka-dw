@@ -1,0 +1,31 @@
+schema: mart_planilhas
+tabela: CADASTRO_CC
+descricao: Cadastro de centros de custo / projetos (CC, cliente, empresa, segmento, receita, responsáveis, tipo
+  de venda, cronograma e datas).
+camada: mart
+fonte: Planilhas de alocação e cadastros (Google Sheets)
+dominio: Meka DW
+dono: mkadmin
+tier: Tier2
+colunas:
+  _: Coluna auxiliar/índice herdada da planilha.
+  CC: Centro de custo.
+  HH: Horas-homem (HH) do projeto.
+  ID: Identificador do projeto.
+  Setor: Setor.
+  Pedido: Número do pedido.
+  Status: Status do projeto.
+  Cliente: Cliente.
+  Empresa: Empresa.
+  Receita: Receita.
+  Tipo_PR: Tipo de PR.
+  Segmento: Segmento.
+  Cronograma: Cronograma associado (mkXXX).
+  Tipo_de_Venda: Tipo de venda.
+  Data_de_Inicio: Data de início.
+  Responsavel_1: Responsável 1.
+  Responsavel_2: Responsável 2.
+  Descricao_Projeto: Descrição do projeto.
+  Planilha_de_Resultado: Planilha de resultado associada.
+  Data_de_Conclusao_Prevista: Data de conclusão prevista.
+  Data_de_Fechamento_Comercial: Data de fechamento comercial.

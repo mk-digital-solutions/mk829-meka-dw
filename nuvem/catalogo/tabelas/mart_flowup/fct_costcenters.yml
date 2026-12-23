@@ -1,0 +1,17 @@
+schema: mart_flowup
+tabela: fct_costcenters
+descricao: Centros de custo cadastrados no Flowup (nome, cor, situação e regra de rateio). Usados para classificar
+  lançamentos financeiros, projetos e vendas.
+camada: mart
+fonte: Flowup (MySQL)
+dominio: Meka DW
+dono: mkadmin
+tier: Tier2
+colunas:
+  Id: Identificador único do centro de custo.
+  Name: Nome do centro de custo.
+  Color: Cor associada (hex), usada na interface.
+  Active: Indica se o centro de custo está ativo.
+  Client_Id: Identificador do cliente.
+  Timestamp: Data/hora de registro/atualização (controle do Flowup).
+  ApportionRule: Regra de rateio do centro de custo.

@@ -1,0 +1,27 @@
+schema: mart_planilhas
+tabela: BANCO_BI
+descricao: 'Planilha BANCO_BI: visão financeira/BI por data (entrega, proposta, comissões e faturamentos por tipo
+  - produto, serviço, pessoal, assistência e centro de custo).'
+camada: mart
+fonte: Planilhas de alocação e cadastros (Google Sheets)
+dominio: Meka DW
+dono: mkadmin
+tier: Tier2
+colunas:
+  DATA: Data de referência.
+  _Entrega_: Valor de entrega.
+  _Proposta_: Valor de proposta.
+  _Comissao_: Comissão.
+  ___Faturado_: Valor faturado.
+  _Fat__Produto_: Faturamento de produto.
+  _Fat__Servico_: Faturamento de serviço.
+  _Valor_de_Venda_: Valor de venda.
+  _Comissao_Venda_: Comissão de venda.
+  _Comissao_Gestao_: Comissão de gestão.
+  _Fat__Pessoal_Prd__: Faturamento pessoal de produção.
+  _Fat__Pessoal_Serv__: Faturamento pessoal de serviço.
+  _Fat__Pessoal_Gestao_: Faturamento pessoal de gestão.
+  _Comissao_Assistencia_: Comissão de assistência.
+  _Faturamento_Assistencia_: Faturamento de assistência.
+  _Alocacao__Centro_de_Custo__: Alocação por centro de custo.
+  _Faturamento__Centro_de_Custo__: Faturamento por centro de custo.

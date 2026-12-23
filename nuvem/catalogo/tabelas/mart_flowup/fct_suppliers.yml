@@ -1,0 +1,29 @@
+schema: mart_flowup
+tabela: fct_suppliers
+descricao: Cadastro de fornecedores do Flowup (nome fantasia/razão social, contato, e-mail, telefones, endereço,
+  dados bancários e PIX). Referenciado nos lançamentos financeiros (Supplier_Id).
+camada: mart
+fonte: Flowup (MySQL)
+dominio: Meka DW
+dono: mkadmin
+tier: Tier2
+colunas:
+  Id: Identificador único do fornecedor.
+  Name: Nome fantasia do fornecedor.
+  Email: E-mail do fornecedor.
+  Active: Indica se o fornecedor está ativo.
+  Agency: Agência bancária.
+  Phone1: Telefone principal.
+  Phone2: Telefone secundário.
+  Account: Conta bancária.
+  Bank_Id: Identificador do banco.
+  Contact: Nome do contato no fornecedor.
+  PixType: Tipo da chave PIX.
+  IdNumber: Documento do fornecedor (CNPJ/CPF).
+  PixValue: Chave PIX.
+  Timestamp: Data/hora de registro/atualização (controle do Flowup).
+  Address_Id: Identificador do endereço.
+  Observations: Observações.
+  SupplierType: Tipo de fornecedor.
+  CorporateName: Razão social.
+  BankAccountType: Tipo de conta bancária.

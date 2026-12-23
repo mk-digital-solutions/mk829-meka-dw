@@ -1,0 +1,12 @@
+schema: mart_flowup
+tabela: fct_tagtasks
+descricao: Tabela associativa N:N entre tags e tarefas (Tag_Id, Task_Id). Liga as etiquetas de fct_tags às tarefas
+  dos quadros.
+camada: mart
+fonte: Flowup (MySQL)
+dominio: Meka DW
+dono: mkadmin
+tier: Tier2
+colunas:
+  Tag_Id: Identificador da tag (ver fct_tags).
+  Task_Id: Identificador da tarefa.

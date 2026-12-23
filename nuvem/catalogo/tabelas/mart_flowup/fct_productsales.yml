@@ -1,0 +1,28 @@
+schema: mart_flowup
+tabela: fct_productsales
+descricao: Cabeçalho das vendas de produtos (data, número da venda, total, cliente, situação - fechada/cancelada/entregue
+  -, conta bancária e centro de custo). Os itens vendidos estão em fct_productsaleitems.
+camada: mart
+fonte: Flowup (MySQL)
+dominio: Meka DW
+dono: mkadmin
+tier: Tier2
+colunas:
+  Id: Identificador único da venda de produto.
+  Date: Data da venda.
+  Guid: Identificador global (GUID) da venda.
+  Notes: Observações.
+  Serie: Série da nota/venda.
+  Total: Valor total da venda.
+  Closed: Indica se a venda está fechada.
+  User_Id: Identificador do usuário que registrou a venda.
+  Canceled: Indica se a venda foi cancelada.
+  Client_Id: Identificador do cliente.
+  Delivered: Indica se a venda foi entregue.
+  Timestamp: Data/hora de registro/atualização (controle do Flowup).
+  Company_Id: Identificador da empresa.
+  SaleNumber: Número da venda.
+  CostCenterId: Identificador do centro de custo.
+  BankAccountId: Identificador da conta bancária.
+  BankAgreement_Id: Identificador do convênio bancário.
+  StockLocation_Id: Identificador do local de estoque.

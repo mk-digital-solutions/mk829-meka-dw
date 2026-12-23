@@ -1,0 +1,17 @@
+schema: mart_flowup
+tabela: fct_status
+descricao: Status (etapas/colunas) dos quadros e tarefas (nome, tipo, ordem, quadro e template). Define os estados
+  do fluxo de trabalho.
+camada: mart
+fonte: Flowup (MySQL)
+dominio: Meka DW
+dono: mkadmin
+tier: Tier2
+colunas:
+  Id: Identificador único do status.
+  Name: Nome do status.
+  Type: Tipo do status.
+  Order: Ordem do status no fluxo.
+  Active: Indica se o status está ativo.
+  BoardId: Identificador do quadro ao qual pertence.
+  TemplateId: Identificador do template de status.

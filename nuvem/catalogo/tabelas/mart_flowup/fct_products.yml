@@ -1,0 +1,25 @@
+schema: mart_flowup
+tabela: fct_products
+descricao: Cadastro de produtos (nome, código, EAN, NCM, CFOP, preço de venda, categoria, controle de estoque e
+  situação).
+camada: mart
+fonte: Flowup (MySQL)
+dominio: Meka DW
+dono: mkadmin
+tier: Tier2
+colunas:
+  Id: Identificador único do produto.
+  EAN: Código de barras EAN.
+  NCM: Código NCM (classificação fiscal da mercadoria).
+  CFOP: Código CFOP (natureza da operação).
+  Code: Código interno do produto.
+  Guid: Identificador global (GUID) do produto.
+  Name: Nome do produto.
+  Sells: Indica se o produto é vendável.
+  Active: Indica se o produto está ativo.
+  NoStock: Indica se o produto não controla estoque.
+  Timestamp: Data/hora de registro/atualização (controle do Flowup).
+  Category_Id: Identificador da categoria do produto.
+  Description: Descrição do produto.
+  SellingPrice: Preço de venda.
+  CashFlowCategory_Id: Identificador da categoria de fluxo de caixa associada.

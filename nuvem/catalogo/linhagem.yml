@@ -1,0 +1,26 @@
+# Linhagem do Meka DW, declarada por regra a partir dos modelos dbt (migracao-cloud/mapa-fontes-e-modelos.md §3.4).
+# "de" e "para" aceitam padrão: <mk> é cada cronograma, <pessoa> cada planilha de alocação, <T> a mesma tabela.
+- {de: "Google Sheets (cronograma mk*)", para: "raw_cronogramas.<mk>_00___ATIVIDADES|BANCO|ENTREGAS", por: claudebyte_sheets}
+- {de: "Google Sheets (alocação e cadastros)", para: "public.<T>", por: claudebyte_sheets}
+- {de: "Flowup (MySQL)", para: "raw_flowup.fct_<T>", por: claudebyte_flowup}
+- {de: "Agilizatronik (OData)", para: raw_agilizatronik.fct_Meka_OData_Agilizatronik, por: claudebyte_agiliza}
+- {de: "raw_cronogramas.<mk>_00___ATIVIDADES", para: stg_cronogramas.fct_atividades, por: atividades_stg}
+- {de: "raw_cronogramas.<mk>_00___BANCO", para: stg_cronogramas.fct_banco, por: banco_stg}
+- {de: "raw_cronogramas.<mk>_00___ENTREGAS", para: stg_cronogramas.fct_entregas, por: entregas_stg}
+- {de: stg_cronogramas.fct_atividades, para: int_cronogramas.fct_atividades, por: atividades_int}
+- {de: stg_cronogramas.fct_banco, para: int_cronogramas.fct_banco, por: banco_int}
+- {de: stg_cronogramas.fct_entregas, para: int_cronogramas.fct_entregas, por: entregas_int}
+- {de: int_cronogramas.fct_atividades, para: mart_cronogramas.fct_atividades, por: atividades_mart}
+- {de: int_cronogramas.fct_banco, para: mart_cronogramas.fct_banco, por: banco_mart}
+- {de: int_cronogramas.fct_entregas, para: mart_cronogramas.fct_entregas, por: entregas_mart}
+- {de: raw_agilizatronik.fct_Meka_OData_Agilizatronik, para: stg_agilizatronik.fct_agilizatronik, por: agilizatronik_stg}
+- {de: stg_agilizatronik.fct_agilizatronik, para: mart_agilizatronik.fct_agilizatronik, por: agilizatronik_mart}
+- {de: "public.<T>", para: "raw_planilhas.<T>", por: planilhas_raw}
+- {de: "raw_planilhas.<T>", para: "stg_planilhas.<T>", por: planilhas_stg}
+- {de: "raw_planilhas.<pessoa>_BANCO_BI", para: stg_planilhas.fct_banco_bi, por: fct_banco_bi}
+- {de: mart_cronogramas.fct_entregas, para: stg_planilhas.fct_banco_bi, por: fct_banco_bi}
+- {de: "stg_planilhas.<T>", para: "mart_planilhas.<T>", por: planilhas_mart}
+- {de: "raw_flowup.<T>", para: "mart_flowup.<T>", por: flowup_mart}
+- {de: "raw_mmgp.<T>", para: "mart_mmgp.<T>", por: mmgp_mart}
+- {de: "mart_cronogramas.*, mart_planilhas.fct_banco_bi, mart_planilhas.BANCO_COLABORADORES", para: "Planilha de Gestão (Google Sheets)", por: sheets_planilha_gestao}
+- {de: "mart_*", para: "Power BI (MEKATRONIK)", por: "refresh 07, 10, 13, 16, 19 h"}

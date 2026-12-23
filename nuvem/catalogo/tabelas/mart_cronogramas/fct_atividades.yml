@@ -1,0 +1,27 @@
+schema: mart_cronogramas
+tabela: fct_atividades
+descricao: 'Gold: atividades finais dos cronogramas (unificação das tabelas mkXXX_00___ATIVIDADES, com nulos numéricos
+  -> 0 e texto -> '''').'
+camada: mart
+fonte: Planilhas de cronograma (Google Sheets)
+dominio: Meka DW
+dono: mkadmin
+tier: Tier2
+colunas:
+  codigo_cronograma: Código do cronograma (mkXXX) extraído do nome da tabela de origem.
+  tabela_origem: Nome da tabela raw de origem (gerado na unificação dos cronogramas).
+  CC: Centro de custo.
+  No_EAP: Número da EAP (Estrutura Analítica do Projeto) da atividade.
+  RESUMO: Resumo da atividade.
+  ERFORCO: Esforço estimado da atividade.
+  __CONCLUIDA: Indica se a atividade está concluída.
+  RESPONSAVEL: Responsável pela atividade.
+  DATA_DE_INICIO: Data de início da atividade.
+  E_A_P__ENTREGA: EAP da entrega associada.
+  TITULO_DA_TAA: Título da tarefa (campo de origem alternativo).
+  TITULO_DA_TAREFA: Título da tarefa.
+  DATA_DE_CONCLUSAO: Data de conclusão da atividade.
+  No_EAP___ENTREGAS: Número da EAP de entregas.
+  VALOR_DA_ATIVIDADE: Valor da atividade.
+  DATA_DE_INICIO__LINHA_DE_BASE_: Data de início conforme linha de base (baseline).
+  DATA_DE_CONCLUSAO__LINHA_DE_BASE_: Data de conclusão conforme linha de base (baseline).

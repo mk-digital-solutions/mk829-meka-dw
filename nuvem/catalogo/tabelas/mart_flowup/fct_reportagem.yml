@@ -1,0 +1,27 @@
+schema: mart_flowup
+tabela: fct_reportagem
+descricao: Apontamentos de horas (reportagem) dos membros no Flowup: a maior e principal tabela de horas trabalhadas.
+  Cada linha registra as horas de um membro em uma tarefa/quadro/projeto num dia, com horário de início e fim, detalhes,
+  status do apontamento, crédito de horas, marcações de sábado e domingo/feriado e adicional noturno (valor e percentual).
+camada: mart
+fonte: Flowup (MySQL)
+dominio: Meka DW
+dono: mkadmin
+tier: Tier1
+colunas:
+  Id: Identificador único do apontamento de horas.
+  Dia: Data do apontamento (dia trabalhado).
+  Sabado: Indica se o dia é sábado.
+  Task_Id: Identificador da tarefa apontada.
+  Board_Id: Identificador do quadro/board da tarefa.
+  Detalhes: Descrição do que foi feito no apontamento.
+  Membro_Id: Identificador do membro (colaborador) que apontou as horas.
+  HorarioFim: Horário de término do trabalho.
+  Projeto_Id: Identificador do projeto.
+  CreditoHoras: Crédito de horas (banco de horas) gerado pelo apontamento.
+  ReportStatus: 'Status do apontamento (ex.: aprovado/pendente).'
+  HorarioInicio: Horário de início do trabalho.
+  DomingoFeriado: Indica se o dia é domingo ou feriado.
+  AdicionalNoturno: Valor do adicional noturno do apontamento.
+  HorasTrabalhadas: Quantidade de horas trabalhadas no dia.
+  PercentualNoturno: Percentual de adicional noturno aplicado.

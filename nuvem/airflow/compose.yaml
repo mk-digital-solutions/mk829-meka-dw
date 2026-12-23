@@ -1,0 +1,225 @@
+# Airflow do Meka DW na nuvem, derivado do Airflow de referência da Mekatronik
+# (O Padrão da Casa, seção "Orquestração com Airflow"). Diferenças da referência:
+#   - imagem própria (Dockerfile): Cosmos, dbt-postgres e as bibliotecas dos extratores Claude-byte;
+#   - versão 3.1.5, a mesma do on-prem, para as DAGs migrarem sem mudança de API;
+#   - servido em https://dw.mekatronik.com.br/airflow/ pela borda (base_url);
+#   - conexão mekadw_airflow (a do on-prem) apontando para o dw-db, por variável de ambiente.
+#
+# LocalExecutor, uma imagem, um processo por container, sem Redis e sem worker Celery.
+# As tasks rodam como processos filhos do scheduler. Log com retenção desde o primeiro dia.
+# Segue o padrão de containers da norma: uma rede (datahub-net), dado em volume nomeado,
+# código do repositório em bind mount relativo, sem limite de recurso fora do Industrial Edge.
+#
+# Uso:
+#   docker network create datahub-net   # uma vez por máquina, se ainda não existir
+#   cp .env.example .env                # e troque todos os valores marcados TROCAR
+#   docker compose up airflow-init
+#   docker compose up -d
+#
+# Derivado do docker-compose.yaml oficial do Airflow 3.3.2, retirando Celery, Redis,
+# worker e Flower, e acrescentando rotação de log, retenção e a rede da casa.
+
+x-log-docker: &log-docker
+  # Log de stdout de cada container (o "docker logs"). Sem isto o json-file do Docker
+  # cresce sem limite em /var/lib/docker/containers. Teto: 5 x 20 MB por container.
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+x-airflow-common: &airflow-common
+  # Para dependência própria (dbt, provider extra), estenda a imagem num Dockerfile
+  # e troque "image" por "build: .". Nunca use _PIP_ADDITIONAL_REQUIREMENTS em produção.
+  build: .
+  image: meka-dw-airflow:3.1.5
+  environment: &airflow-common-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    # Quantas tasks rodam ao mesmo tempo. Cada task é um processo no container do scheduler,
+    # com ~50 MB de overhead mais o que ela própria carregar.
+    AIRFLOW__CORE__PARALLELISM: ${AIRFLOW_PARALLELISM:-8}
+    # Task morta por restart ou queda do api-server volta sozinha. Por isso toda task
+    # precisa ser idempotente: rodar de novo não pode duplicar dado.
+    AIRFLOW__CORE__DEFAULT_TASK_RETRIES: "2"
+    AIRFLOW__CORE__AUTH_MANAGER: airflow.providers.fab.auth_manager.fab_auth_manager.FabAuthManager
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD}@airflow-db/airflow
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY}
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    # No Airflow 3 a task conversa com o api-server durante toda a execução.
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-apiserver:8080/execution/
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET}
+    AIRFLOW__API_AUTH__JWT_ISSUER: airflow
+    AIRFLOW__API__WORKERS: ${AIRFLOW_API_WORKERS:-2}
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+    AIRFLOW__CORE__DEFAULT_TIMEZONE: America/Recife
+    AIRFLOW__API__BASE_URL: https://dw.mekatronik.com.br/airflow/
+    # Banco do DW (o mesmo id de conexão do on-prem, usado pelo profile mapping do Cosmos)
+    AIRFLOW_CONN_MEKADW_AIRFLOW: postgresql://admin:${PG_PASSWORD}@dw-db:5432/postgres
+    # Segredos dos extratores (Claude-byte): só nomes de arquivo e variáveis, valores no .env
+    GOOGLE_APPLICATION_CREDENTIALS: /opt/airflow/segredos/google-sa.json
+    FLOWUP_MYSQL_URL: ${FLOWUP_MYSQL_URL:-}
+    AGILIZA_ODATA_URL: ${AGILIZA_ODATA_URL:-}
+    AGILIZA_ODATA_USER: ${AGILIZA_ODATA_USER:-}
+    AGILIZA_ODATA_PASSWORD: ${AGILIZA_ODATA_PASSWORD:-}
+    MMGP_URL: ${MMGP_URL:-}
+    MMGP_TOKEN: ${MMGP_TOKEN:-}
+    DW_PG_DSN: postgresql://admin:${PG_PASSWORD}@dw-db:5432/postgres
+  volumes:
+    # Código versionado no repositório: bind mount RELATIVO (./), nunca caminho absoluto.
+    # Assim um DAG novo entra sem reiniciar o scheduler, que mataria as tasks em execução.
+    - ./dags:/opt/airflow/dags
+    - ./plugins:/opt/airflow/plugins
+    - ../claudebyte:/opt/airflow/claudebyte:ro
+    - ../catalogo:/opt/airflow/catalogo
+    - /data/apps/meka-dw/catalogo-site:/opt/airflow/catalogo-site
+    - /data/apps/meka-dw/segredos/google-sa.json:/opt/airflow/segredos/google-sa.json:ro
+    # Dado gerado pelo Airflow: volume nomeado.
+    - airflow-logs:/opt/airflow/logs
+  user: "${AIRFLOW_UID:-50000}:0"
+  logging: *log-docker
+  restart: unless-stopped
+  depends_on: &airflow-depends-on
+    airflow-db:
+      condition: service_healthy
+    airflow-init:
+      condition: service_completed_successfully
+
+services:
+  # Banco de metadados do Airflow, separado do banco analítico do projeto, para que
+  # query pesada de analytics não trave o scheduler. Pequeno e sem porta exposta.
+  airflow-db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: ${AIRFLOW_DB_PASSWORD}
+      POSTGRES_DB: airflow
+    volumes:
+      - airflow-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 10s
+      retries: 5
+      start_period: 5s
+    logging: *log-docker
+    restart: unless-stopped
+
+  # UI, API REST e Execution API. A task em execução manda heartbeat para cá: um
+  # restart de ~15 s ela atravessa; ~50 s fora do ar e ela morre (medido na 3.3.2).
+  airflow-apiserver:
+    <<: *airflow-common
+    command: api-server
+    ports:
+      - "${AIRFLOW_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/api/v2/monitor/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # Agenda e EXECUTA as tasks (LocalExecutor). É o container que mais usa memória.
+  # Reiniciá-lo mata as tasks em execução; elas ficam
+  # "running" até o timeout de heartbeat (300 s) e recomeçam do zero (medido na 3.3.2).
+  airflow-scheduler:
+    <<: *airflow-common
+    command: scheduler
+    healthcheck:
+      test: ["CMD-SHELL", 'airflow jobs check --job-type SchedulerJob --hostname "$${HOSTNAME}"']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # Faz o parse dos arquivos de DAG, ou seja, executa código do usuário. Separado do
+  # scheduler, um DAG mal escrito que trave o parse não para o agendamento.
+  airflow-dag-processor:
+    <<: *airflow-common
+    command: dag-processor
+    healthcheck:
+      test: ["CMD-SHELL", 'airflow jobs check --job-type DagProcessorJob --hostname "$${HOSTNAME}"']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # Só trabalha para operador deferrable. Sem ele, uma task deferrable fica parada em
+  # "deferred" sem erro. Custa pouco; mantenha, a menos que o projeto não use nenhum.
+  airflow-triggerer:
+    <<: *airflow-common
+    command: triggerer
+    healthcheck:
+      test: ["CMD-SHELL", 'airflow jobs check --job-type TriggererJob --hostname "$${HOSTNAME}"']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # Retenção. Uma vez por dia apaga o log de task mais velho que AIRFLOW_LOG_RETENTION_DAYS
+  # e purga do banco de metadados o histórico (runs, instâncias, XCom, log de auditoria)
+  # mais velho que o mesmo prazo, sem tabela de arquivo, que também cresceria sem limite.
+  # Passa pelo entrypoint oficial da imagem ("bash -c" como comando): com entrypoint
+  # próprio e UID arbitrário, o Python não encontra o módulo airflow.
+  airflow-manutencao:
+    <<: *airflow-common
+    command:
+      - bash
+      - -c
+      - |
+        dias="$${AIRFLOW_LOG_RETENTION_DAYS:?defina AIRFLOW_LOG_RETENTION_DAYS}"
+        while true; do
+          echo "$$(date -Is) limpeza: retencao de $${dias} dias"
+          find /opt/airflow/logs -type f -mtime +"$${dias}" -print -delete | wc -l | xargs echo "arquivos de log apagados:"
+          find /opt/airflow/logs -mindepth 1 -type d -empty -delete
+          airflow db clean --yes --skip-archive \
+            --clean-before-timestamp "$$(date -u -d "-$${dias} days" +%Y-%m-%dT%H:%M:%S+00:00)"
+          sleep 86400
+        done
+    environment:
+      <<: *airflow-common-env
+      AIRFLOW_LOG_RETENTION_DAYS: ${AIRFLOW_LOG_RETENTION_DAYS:-90}
+
+  # Migra o banco, cria o admin e acerta dono das pastas. Roda e sai.
+  airflow-init:
+    <<: *airflow-common
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        mkdir -p /opt/airflow/{dags,plugins}
+        chown -R "${AIRFLOW_UID:-50000}:0" /opt/airflow/{logs,dags,plugins}
+        /entrypoint airflow version
+    environment:
+      <<: *airflow-common-env
+      _AIRFLOW_DB_MIGRATE: "true"
+      _AIRFLOW_WWW_USER_CREATE: "true"
+      _AIRFLOW_WWW_USER_USERNAME: ${AIRFLOW_ADMIN_USER:-admin}
+      _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD}
+    user: "0:0"
+    restart: "no"
+    depends_on:
+      airflow-db:
+        condition: service_healthy
+
+  # Linha de comando avulsa: docker compose run --rm airflow-cli dags list
+  airflow-cli:
+    <<: *airflow-common
+    profiles: [cli]
+    command: ["bash", "-c", "airflow"]
+    restart: "no"
+
+# Nome fixo: sem "name", o Docker prefixa o volume com o nome da pasta, e o mesmo
+# repositório clonado em pasta de outro nome sobe com banco vazio.
+volumes:
+  airflow-db-data:
+    name: airflow-db-data
+  airflow-logs:
+    name: airflow-logs
+
+# A rede única da máquina, criada fora do compose (docker network create datahub-net),
+# compartilhada por todos os composes do projeto. Todo serviço entra nela sem declarar nada.
+# Exceção: se a máquina do cliente já tem uma rede Docker com containers em uso, reaproveite
+# essa rede definindo DOCKER_NETWORK no .env, em vez de criar a datahub-net.
+networks:
+  default:
+    name: ${DOCKER_NETWORK:-datahub-net}
+    external: true

@@ -1,0 +1,29 @@
+# Borda do meka-dw na nuvem: nginx na 443, unico ponto de entrada da maquina (norma, secao 14).
+# Mesmo desenho da borda da shaman: roteador por ALPN na 443, certificado do acme.sh do host (TLS-ALPN-01).
+# Sobe em /data/apps/meka-dw/borda. Login por senha (htpasswd) ate o proxy do Mekaverso entrar (kb/11).
+name: borda
+
+services:
+  nginx:
+    image: nginx:1.28-alpine
+    container_name: borda-nginx
+    restart: unless-stopped
+    ports:
+      - "443:443"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # o acme.sh do host, so durante o desafio TLS-ALPN
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/stream.d:/etc/nginx/stream.d:ro
+      - /data/certs/dw:/certs:ro
+      - /data/apps/meka-dw/segredos/htpasswd:/etc/nginx/htpasswd:ro
+      - /data/apps/meka-dw/catalogo-site:/srv/catalogo:ro
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
+
+networks:
+  default:
+    name: datahub-net
+    external: true
