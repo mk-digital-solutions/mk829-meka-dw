@@ -124,6 +124,23 @@ def gerar_pagina(cat, inv, saida: Path) -> None:
         f.chmod(0o644)
 
 
+def conceder_leitura(conn) -> None:
+    """O papel dw_leitura (Power BI, Planilha de Gestão) lê todo schema, inclusive os que o dbt criar
+    depois; as tabelas novas já vêm pelo ALTER DEFAULT PRIVILEGES. Sem o papel, não faz nada."""
+    with conn.cursor() as cur:
+        cur.execute("select 1 from pg_roles where rolname = 'dw_leitura'")
+        if not cur.fetchone():
+            return
+        cur.execute(
+            """do $$ declare s text; begin
+                 for s in select nspname from pg_namespace where nspname !~ '^(pg_|information_schema|claudebyte)' loop
+                   execute format('grant usage on schema %I to dw_leitura', s);
+                   execute format('grant select on all tables in schema %I to dw_leitura', s);
+                 end loop; end $$"""
+        )
+    conn.commit()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sem-comentarios", action="store_true")
@@ -136,6 +153,7 @@ def main():
         if not a.sem_comentarios:
             nt, nc = aplicar_comentarios(conn, cat, inv)
             print(f"comentários: {nt} tabelas, {nc} colunas")
+        conceder_leitura(conn)
     gerar_pagina(cat, inv, Path(a.saida))
     print(f"página: {len(inv)} tabelas no banco, {len(cat)} documentadas, em {a.saida}")
 
