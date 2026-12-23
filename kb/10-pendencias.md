@@ -134,3 +134,8 @@ ambiente, `env_var()`) e **rotacionar** o token, que não expira.
 6. **Código de produção fora do git** ([0.2](#02-código-de-produção-fora-do-git)): sem ele no repositório,
    a VM nova não sobe o pipeline. É pré-requisito da migração.
 7. **Retorno do Mekaverso.** Aguardando o `meka-dw-proxy-retorno.md` (CSR, IP de saída, respostas P1 a P7).
+8. **VM fora do ar e recon de produção (23/12/2026).** O Albert perguntou ao Wollace se o DW tinha caído; o
+   Wollace confirmou que nem o ssh responde. O Hugo pediu ao Rafael Rocha que, com a VM de pé, rode o
+   [`recon_meka_dw.sh`](../migracao-cloud/recon/LEIAME.md); o Wollace passou o acesso a ele. O pacote é a
+   base para montar a VM da nuvem e traz em `queda/` o journal do boot anterior. Causa da queda: não
+   apurada; suspeita (inferência, pelo histórico de 06/11 e 13/11) de OOM do kind do Airbyte.

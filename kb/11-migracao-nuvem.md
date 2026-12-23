@@ -70,6 +70,18 @@ Ganho esperado: some o kind, que derrubou a VM em 06/11 e 13/11/2026, e os ~45 G
   mais um `catalogo.json`. Zero serviço novo. O comentário vai junto com o banco e aparece no DBeaver e
   em qualquer cliente; o JSON serve a um MCP depois.
 
+## Recon de produção (23/12/2026)
+
+Antes de montar a VM da nuvem, tira-se um retrato completo da VM atual com
+[`migracao-cloud/recon/recon_meka_dw.sh`](../migracao-cloud/recon/LEIAME.md): sistema, rede, Docker (compose
+renderizado, inspect, histórico das imagens), dumps do DW, do Airflow, do banco de configuração do Airbyte e
+do OM, as conexões do Airbyte em JSON (fontes, destinos, catálogo e estado, para reescrever a ingestão), as
+connections e variables do Airflow, o estado git de cada repositório da VM e um tar do home do `mkadmin` e do
+`/etc`. Só lê, não religa nada. Complementa o `backup_meka_dw.sh` do [07](07-operacao-e-manutencao.md), que
+é cópia para restaurar no mesmo tipo de máquina; o recon é para reconstruir em outra. O pacote leva
+credenciais em claro e não entra no git. Em 23/12/2026, o Hugo combinou com o Rafael Rocha que ele roda o
+recon (o Wollace passou o acesso); a VM estava fora do ar ([10 §E8](10-pendencias.md)).
+
 ## Pendências da migração
 
 Estão no [10 §E](10-pendencias.md), junto com as demais.
