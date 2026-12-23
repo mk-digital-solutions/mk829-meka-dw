@@ -165,7 +165,14 @@ contagem, 1.246 batem no hash e as outras 15 diferem só na coluna `tabela_orige
 e no carimbo de hora dos `*_log_execucao`**. O Postgres da nuvem roda em `Etc/UTC`, como o de produção, para
 `now()`, `current_date` e o texto de `timestamptz` darem o mesmo.
 
-Desde as 19:40 de 23/12/2026 o ciclo agendado roda na nuvem em paralelo com o on-prem, com tudo despausado
+**Armadilha do caminho `/airflow`.** Com o `base_url` em `https://dw.mekatronik.com.br/airflow/`, o apiserver
+monta a Execution API em `/airflow/execution/`, e o `EXECUTION_API_SERVER_URL` tem de apontar para lá. Em
+`/execution/`, toda task agendada morre com 404 antes de começar (o log da task fica vazio e o scheduler só
+diz "uhoh"); o `dags test` não passa pela API e não mostra o problema. Corrigido em 23/12/2026.
+
+Desde as 19:40 de 23/12/2026 o ciclo agendado roda na nuvem em paralelo com o on-prem (o primeiro
+`pipeline_transformacao` completo, com as dez DAGs dbt e o catálogo, fechou às 19:58, e a extração das 20:00
+passou nas 195 planilhas em 7 min, sem falha), com tudo despausado
 menos a `sheets_planilha_gestao` (a trava da Variable segura a escrita na Planilha de Gestão) e a
 `claudebyte_agiliza`.
 
@@ -188,7 +195,8 @@ nginx não consegue rotear o banco pela 443 por SNI, como pede o padrão da casa
 
 O gateway do Power BI roda no Windows que hospeda a VM do meka-dw, no escritório (Wollace, 23/12/2026), e
 sai pela internet de lá; pela VM, o IP de saída visto no recon foi 45.224.115.50 (inferência: o host sai
-pelo mesmo link; o Wollace vai confirmar). Testado em 23/12/2026: `dw_leitura` com `verify-full` passa
+pelo mesmo link). O Guilherme passou 192.168.0.172, que é o IP da rede interna; o IP público se confere no
+escritório, abrindo `ifconfig.me` nessa máquina (o Wollace não alcança a máquina de casa, 23/12/2026). Testado em 23/12/2026: `dw_leitura` com `verify-full` passa
 (TLS 1.3, certificado válido para `dw.mekatronik.com.br`), lê os marts e não escreve; sem TLS, ou como
 `admin` por fora, o banco recusa; 5432 e 8080 fechadas para a internet.
 
