@@ -71,6 +71,7 @@ x-airflow-common: &airflow-common
     - ./plugins:/opt/airflow/plugins
     - ../claudebyte:/opt/airflow/claudebyte:ro
     - ../catalogo:/opt/airflow/catalogo
+    - ./webserver_config.py:/opt/airflow/webserver_config.py:ro
     - ../icones:/opt/airflow/icones:ro
     - /data/apps/meka-dw/catalogo-site:/opt/airflow/catalogo-site
     - /data/apps/meka-dw/segredos/google-sa.json:/opt/airflow/segredos/google-sa.json:ro
