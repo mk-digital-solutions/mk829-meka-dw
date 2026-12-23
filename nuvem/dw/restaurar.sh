@@ -9,8 +9,8 @@ cd "$(dirname "$0")"
 [ -f "$R/dw/dump_postgres.dump" ] || { echo "sem $R/dw/dump_postgres.dump"; exit 1; }
 rel=${R#/data/apps/meka-dw/restore/}
 echo "papéis"
-grep -E '^CREATE ROLE|^ALTER ROLE' "$R/dw/globals.sql" \
-  | grep -vE 'ROLE (admin|postgres)\b' \
+{ grep -E '^CREATE ROLE|^ALTER ROLE' "$R/dw/globals.sql" || true; } \
+  | { grep -vE 'ROLE (admin|postgres)\b' || true; } \
   | sed -E "s/ PASSWORD '[^']*'//; s/ PASSWORD 'SCRAM[^']*'//" \
   | sed -E 's/^CREATE ROLE ([^;]+);/DO $$ BEGIN CREATE ROLE \1; EXCEPTION WHEN duplicate_object THEN NULL; END $$;/' \
   | docker compose exec -T dw-db psql -U admin -d postgres -v ON_ERROR_STOP=0 -q
