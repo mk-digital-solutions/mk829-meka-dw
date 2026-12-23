@@ -22,3 +22,6 @@ sheetsproject-*.json
 
 # CLAUDE.md é pessoal; o roteador versionado é o AGENTS.md
 CLAUDE.md
+
+# pacotes de recon e ingestão (credenciais em claro)
+temp/
