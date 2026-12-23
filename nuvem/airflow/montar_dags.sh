@@ -5,7 +5,8 @@
 # Fonte da verdade: o que está rodando em produção (tar do home do mkadmin, que traz macros/,
 # dbt_project.yml, packages.yml, dbt_packages/ e pipeline_transformacao.py que faltam no git).
 # Fica de fora tudo que morre com a migração: DAGs do OpenMetadata (om_*, ingest_*, ingestion_final,
-# GeraDocs) e o mapear_sincronizacoes_banco_bi (API do Airbyte).
+# GeraDocs) e as DAGs legadas que já estavam pausadas em produção (DBT_filtro, Teste_Gera_Doc,
+# Run_Timestamp, ingesting, dbt_atividades).
 set -euo pipefail
 R=${1:?pasta do recon}
 DEST=$(cd "$(dirname "$0")" && pwd)/dags
@@ -19,6 +20,8 @@ rsync -a --omit-dir-times \
   --exclude '__pycache__' --exclude 'logs/' --exclude 'target/' --exclude 'dbt/meu_projeto/' \
   --exclude 'om_*.py' --exclude 'ingest_postgres_metadata.py' --exclude 'ingestion_final*.py' \
   --exclude 'GeraDocs.py' --exclude 'openmetadata.yaml' \
+  --exclude 'DBT_filtro.py' --exclude 'Teste_Gera_Doc.py' --exclude 'Run_Timestamp.py' --exclude 'ingesting.py' \
+  --exclude 'dbt_atividades.py' \
   "$SRC/" "$DEST/"
 
 # o JWT do bot do OM sai do dbt_project.yml (o OM não existe na nuvem)
@@ -30,10 +33,9 @@ s = re.sub(r'(?m)^(\s*\S*(jwt|token)\S*\s*:\s*).*$', r'\1""', s, flags=re.I)
 open(p, "w").write(s)
 EOF
 
-# a DAG dbt_planilhas_raw chama a API do Airbyte depois do dbt: a tarefa vira no-op na nuvem
-F="$DEST/dbt_planilhas_raw.py"
-[ -f "$F" ] && grep -q mapear_sincronizacoes_banco_bi "$F" && \
-  echo "ATENÇÃO: $F ainda chama a API do Airbyte (mapear_sincronizacoes_banco_bi); ajustar antes de ligar"
+# ajustes da nuvem: Planilha de Gestão só depois da virada, Claude-Metadata no fim do ciclo e o
+# mapa do BANCO_BI pelo Claude-byte em vez da API do Airbyte
+python3 "$(dirname "$0")/ajustar_dags.py" "$DEST"
 
 ls "$DEST"
 echo "conferir: $DEST/dbt/meka-dw/{dbt_project.yml,packages.yml,macros/} e pipeline_transformacao.py"
