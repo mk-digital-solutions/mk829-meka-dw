@@ -25,3 +25,4 @@ CLAUDE.md
 
 # pacotes de recon e ingestão (credenciais em claro)
 temp/
+__pycache__/
