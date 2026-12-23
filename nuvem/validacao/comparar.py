@@ -25,6 +25,7 @@ import psycopg
 from psycopg import sql
 
 NUVEM = os.environ.get("DW_PG_DSN", "postgresql://admin@dw-db:5432/postgres")
+IGNORAR = None  # regex de colunas que mudam a cada execução (ex.: carimbo de hora do dbt), via --ignorar
 PROD = os.environ.get("PROD_PG_DSN", NUVEM.rsplit("/", 1)[0] + "/producao_recon")
 
 
@@ -47,7 +48,7 @@ def colunas(conn, schema: str, tabela: str) -> list[tuple[str, str]]:
 
 def resumo(conn, schema: str, tabela: str, cols: list[str]) -> tuple[int, dict, str | None]:
     """(linhas, {hash: quantidade}, última carga)."""
-    dados = [c for c in cols if not c.startswith("_airbyte_")]
+    dados = [c for c in cols if not c.startswith("_airbyte_") and not (IGNORAR and IGNORAR.search(c))]
     t = sql.Identifier(schema, tabela)
     linha = sql.SQL("md5(row({})::text)").format(sql.SQL(", ").join(sql.Identifier(c) for c in dados)) if dados \
         else sql.SQL("''")
@@ -57,7 +58,7 @@ def resumo(conn, schema: str, tabela: str, cols: list[str]) -> tuple[int, dict, 
     ultima = None
     if "_airbyte_extracted_at" in cols:
         v = conn.execute(sql.SQL("select max(_airbyte_extracted_at) from {}").format(t)).fetchone()[0]
-        ultima = v.isoformat() if v else None
+        ultima = (v.isoformat() if hasattr(v, "isoformat") else str(v)) if v else None
     return sum(hashes.values()), hashes, ultima
 
 
@@ -96,7 +97,12 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--schemas", default="public,raw_cronogramas,raw_flowup")
     ap.add_argument("--saida")
+    ap.add_argument("--ignorar", help="regex de colunas fora do hash, como carimbo de hora da execução")
     a = ap.parse_args()
+    if a.ignorar:
+        import re
+        global IGNORAR
+        IGNORAR = re.compile(a.ignorar, re.I)
     res = comparar(a.schemas.split(","))
     for r in res:
         extra = "" if r["estado"] in ("identica", "ausente_na_nuvem") else \
