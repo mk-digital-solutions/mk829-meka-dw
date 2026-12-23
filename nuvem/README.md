@@ -16,7 +16,7 @@ Cópia versionada do que roda em `tauren:/data/apps/meka-dw/`. Contexto e decis�
 Implantar uma mudança:
 
 ```bash
-rsync -a --exclude .env --exclude __pycache__ nuvem/ tauren:/data/apps/meka-dw/
+rsync -a --omit-dir-times --exclude .env --exclude __pycache__ nuvem/ tauren:/data/apps/meka-dw/
 ```
 
 Segredos (`.env`, `google-sa.json`, `htpasswd`) ficam em `tauren:/data/apps/meka-dw/segredos/` e nunca entram aqui.

@@ -17,6 +17,7 @@ import json
 import os
 from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import psycopg
 import yaml
@@ -95,7 +96,7 @@ def linhagem() -> list[dict]:
 
 def gerar_pagina(cat, inv, saida: Path) -> None:
     saida.mkdir(parents=True, exist_ok=True)
-    agora = datetime.now(timezone.utc).astimezone().strftime("%d/%m/%Y %H:%M")
+    agora = datetime.now(ZoneInfo("America/Recife")).strftime("%d/%m/%Y %H:%M")
     tabelas = []
     for (s, t), info in sorted(inv.items()):
         doc = cat.get((s, t), {})
@@ -119,6 +120,8 @@ def gerar_pagina(cat, inv, saida: Path) -> None:
         origem = BASE.parent / "icones" / icone
         if origem.exists():
             (saida / icone).write_bytes(origem.read_bytes())
+    for f in saida.iterdir():
+        f.chmod(0o644)
 
 
 def main():

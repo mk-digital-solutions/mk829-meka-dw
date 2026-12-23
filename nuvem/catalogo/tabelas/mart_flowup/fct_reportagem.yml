@@ -1,6 +1,6 @@
 schema: mart_flowup
 tabela: fct_reportagem
-descricao: Apontamentos de horas (reportagem) dos membros no Flowup: a maior e principal tabela de horas trabalhadas.
+descricao: Apontamentos de horas (reportagem) dos membros no Flowup, a maior e principal tabela de horas trabalhadas.
   Cada linha registra as horas de um membro em uma tarefa/quadro/projeto num dia, com horário de início e fim, detalhes,
   status do apontamento, crédito de horas, marcações de sábado e domingo/feriado e adicional noturno (valor e percentual).
 camada: mart
