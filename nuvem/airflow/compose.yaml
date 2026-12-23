@@ -46,7 +46,9 @@ x-airflow-common: &airflow-common
     AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
     AIRFLOW__CORE__LOAD_EXAMPLES: "false"
     # No Airflow 3 a task conversa com o api-server durante toda a execução.
-    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-apiserver:8080/execution/
+    # Com o base_url em /airflow/ (a borda serve o Airflow nesse caminho), o apiserver monta a Execution API
+    # em /airflow/execution/; em /execution/ toda task morre com 404 antes de começar.
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-apiserver:8080/airflow/execution/
     AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET}
     AIRFLOW__API_AUTH__JWT_ISSUER: airflow
     AIRFLOW__API__WORKERS: ${AIRFLOW_API_WORKERS:-2}
