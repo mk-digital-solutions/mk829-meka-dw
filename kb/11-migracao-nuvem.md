@@ -157,8 +157,17 @@ e a cota é de 60 leituras por minuto por usuário. Enquanto os dois rodam, disp
 e tenta de novo (9 tentativas, até 64 s). A disputa acaba quando o Airbyte on-prem parar.
 
 **Marts (dbt).** As DAGs de produção rodam na nuvem nas mesmas versões (Cosmos 1.14.1, dbt-core 1.11.8,
-dbt-postgres 1.10.0). As dez DAGs da cadeia passaram no `postgres` às 19:22 com os dados novos.
-<!-- MARTS -->
+dbt-postgres 1.10.0). As dez DAGs da cadeia passaram no `postgres` às 19:22 com os dados novos. Para
+comparar com produção, a mesma cadeia rodou no `dbt_teste`, sobre a entrada idêntica à de produção (as DAGs
+fixam `dbname: postgres` no `profile_args`, então o teste usa uma cópia delas com o nome trocado, só dentro do
+container de teste): **das 1.261 tabelas de `stg_*`, `int_*`, `mart_*` e `audit_airbyte`, todas têm a mesma
+contagem, 1.246 batem no hash e as outras 15 diferem só na coluna `tabela_origem` (que leva o nome do banco)
+e no carimbo de hora dos `*_log_execucao`**. O Postgres da nuvem roda em `Etc/UTC`, como o de produção, para
+`now()`, `current_date` e o texto de `timestamptz` darem o mesmo.
+
+Desde as 19:40 de 23/12/2026 o ciclo agendado roda na nuvem em paralelo com o on-prem, com tudo despausado
+menos a `sheets_planilha_gestao` (a trava da Variable segura a escrita na Planilha de Gestão) e a
+`claudebyte_agiliza`.
 
 ## Power BI na nuvem
 
@@ -177,13 +186,15 @@ nginx não consegue rotear o banco pela 443 por SNI, como pede o padrão da casa
   `origens-pg`, unidade `dw-pg-firewall.service`; lista vazia = porta fechada) e na lista de segurança da
   OCI, que só abre a 5432 na virada.
 
-Falta saber, do Wollace, em que máquina roda o gateway do Power BI e com que usuário ele lê hoje
-([10 §E5](10-pendencias.md)).
+O gateway do Power BI roda no Windows que hospeda a VM do meka-dw, no escritório (Wollace, 23/12/2026), e
+sai pela internet de lá; pela VM, o IP de saída visto no recon foi 45.224.115.50 (inferência: o host sai
+pelo mesmo link; o Wollace vai confirmar). Testado em 23/12/2026: `dw_leitura` com `verify-full` passa
+(TLS 1.3, certificado válido para `dw.mekatronik.com.br`), lê os marts e não escreve; sem TLS, ou como
+`admin` por fora, o banco recusa; 5432 e 8080 fechadas para a internet.
 
 ## Virada (roteiro)
 
-Na véspera, a nuvem roda em paralelo com o on-prem, com tudo despausado menos a escrita na Planilha de
-Gestão e a `claudebyte_agiliza`.
+A nuvem já roda em paralelo com o on-prem (acima). No dia:
 
 1. **On-prem para de escrever.** Pausar o `pipeline_transformacao` no Airflow on-prem (é ele que escreve na
    Planilha de Gestão) e conter o Airbyte como manda a regra 6 (pausar o `workload-launcher` antes de
