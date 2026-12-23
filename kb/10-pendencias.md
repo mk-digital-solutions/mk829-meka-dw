@@ -127,8 +127,7 @@ ambiente, `env_var()`) e **rotacionar** o token, que não expira.
    extrator do Agiliza precisa de outro caminho.
 3. **MMGP e VoE são módulos do Mekaverso.** Perguntado ao Mekaverso (P5 do pedido) qual o jeito certo de
    o DW ler dados de lá na nuvem.
-4. **ARM ou x86 na VM do DW.** A cotação de 13/11 foi A1 Ampere (~R$ 450/mês com backup). A regra
-   "x86, nunca ARM" do `mkxxx-chlorum-cloud` é para contrato com cliente; aqui é uso interno. Hugo decide.
+4. **ARM ou x86 na VM do DW.** Fechada em 23/12/2026: A1 ARM, ver [11 §tauren](11-migracao-nuvem.md#a-vm-da-nuvem-tauren-23122026).
 5. **Caminho do Power BI.** Confirmar o IP de saída do gateway do Power BI (escritório) e se o conector
    aceita o Postgres com TLS obrigatório.
 6. **Código de produção fora do git** ([0.2](#02-código-de-produção-fora-do-git)): sem ele no repositório,
@@ -139,3 +138,9 @@ ambiente, `env_var()`) e **rotacionar** o token, que não expira.
    [`recon_meka_dw.sh`](../migracao-cloud/recon/LEIAME.md); o Wollace passou o acesso a ele. O pacote é a
    base para montar a VM da nuvem e traz em `queda/` o journal do boot anterior. Causa da queda: não
    apurada; suspeita (inferência, pelo histórico de 06/11 e 13/11) de OOM do kind do Airbyte.
+9. **Clone na tauren espera o recon (23/12/2026).** A pilha está de pé, vazia. Falta: restaurar o dump
+   (`nuvem/dw/restaurar.sh`), gerar o `fontes.yaml` do Claude-byte do estado do Airbyte
+   (`nuvem/claudebyte/gerar_fontes.py`), trazer o projeto dbt e as macros do tar, pôr a service account do
+   Google e as credenciais do Flowup e do Agiliza em `segredos/`, e comparar raw e marts com produção.
+10. **Requirements do Airflow sem conferência.** `nuvem/airflow/requirements.txt` foi fixado sem o `pip freeze`
+   de produção (a KB diz cosmos 1.14.1, dbt-core 1.11.8, dbt-postgres 1.10.0 em out/2026); alinhar com o do recon.

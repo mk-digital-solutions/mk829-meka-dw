@@ -28,6 +28,8 @@ alcance do Wi-Fi. A equipe devolveu o `eth0` ao switch da 192.168.0.x e o IP fix
 - `/etc/hosts`: `192.168.0.157 meka-dw`. Na LAN, o nome resolve só por LLMNR/mDNS (`meka-dw.local`);
   nenhum DNS do roteador tem o registro.
 - `eth1` (…91:06) fica DOWN, na 10.10.0.x. O DHCP da 192.168.0.x tinha dado o `.170`.
+- Para chegar na VM do escritório sem Tailscale: rede Wi-Fi **Eng mrka** (Hugo ao Rafael, 23/12/2026), ou cabo no
+  switch do painel da engenharia.
 
 ## Containers e portas
 

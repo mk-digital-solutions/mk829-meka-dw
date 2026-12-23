@@ -1,6 +1,6 @@
 # Base de conhecimento: `mk829-meka-dw`
 
-> **Última consolidação: 23/12/2026**: script de recon de produção para a migração (kb/11, kb/10 §E8). Antes, 11/12/2026: KB da `dev-hugo` unificada a esta (projeto, horas e custo no
+> **Última consolidação: 23/12/2026**: script de recon de produção e clone na VM tauren da OCI, com Claude-byte e Claude-Metadata (kb/11, kb/10 §E8 a E10, kb/01). Antes, 11/12/2026: KB da `dev-hugo` unificada a esta (projeto, horas e custo no
 > [12](12-projeto-mk829-historia-e-custo.md), pendências de gestão no [10 §D](10-pendencias.md)) e a
 > migração para a nuvem aprovada pela diretoria, com o pedido de proxy ao Mekaverso ([11](11-migracao-nuvem.md)).
 >

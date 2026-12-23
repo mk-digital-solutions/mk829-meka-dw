@@ -82,6 +82,42 @@ connections e variables do Airflow, o estado git de cada repositório da VM e um
 credenciais em claro e não entra no git. Em 23/12/2026, o Hugo combinou com o Rafael Rocha que ele roda o
 recon (o Wollace passou o acesso); a VM estava fora do ar ([10 §E8](10-pendencias.md)).
 
+## A VM da nuvem: tauren (23/12/2026)
+
+Criada em 23/12/2026 pelo Cloud Shell da OCI do Hugo (tenancy `hafonseca`, us-phoenix-1, AD-2), na mesma
+VCN e subnet da raven, farseer e shaman. O nome era `kodo` e mudou para **tauren** no mesmo dia (Kodo é uma
+máquina física do Hugo).
+
+| item | valor |
+|---|---|
+| Forma | VM.Standard.A1.Flex, **ARM**, 4 OCPU, 24 GB, boot de 200 GB, Ubuntu 24.04 aarch64 |
+| IP | privado 10.0.0.47, público reservado **161.153.46.190** (`tauren-ip`) |
+| DNS | `dw.mekatronik.com.br` → 161.153.46.190 (registro A na DreamHost, "por hora", palavra do Hugo) |
+| Acesso | `ssh tauren` (usuário `ubuntu`, chave `raven-a4.key`); só 22 e 443 abertos |
+| Custo | **centro de custo 00 Administrativo na RDP**, a pedido do Rodolfo (Hugo, 23/12/2026); tags `projeto=MK829-meka-dw`, `centro-de-custo=00-administrativo` na instância |
+
+A decisão ARM x x86 (antiga pendência E4) foi fechada pelo Hugo em 23/12/2026: A1 4 OCPU/24 GB ARM.
+
+### O que roda (padrão da casa, rede `datahub-net`, log 20m x 5)
+
+Tudo em `/data/apps/meka-dw/` (cópia de [`nuvem/`](../nuvem) do repositório; segredos em
+`/data/apps/meka-dw/segredos/`, fora do git, e no `~/.config/meka/meka-dw-nuvem.env` do NETHERWING).
+
+| peça | o que é | onde |
+|---|---|---|
+| `borda-nginx` | borda única na 443: roteador ALPN copiado da shaman, TLS do Let's Encrypt (acme.sh TLS-ALPN-01 na 10443), login básico | `nuvem/borda/` |
+| `dw-db` | PostgreSQL 16, usuário `admin`, database `postgres` (mesmo do on-prem), sem porta publicada; papel `dw_leitura` | `nuvem/dw/` |
+| Airflow 3.1.5 | LocalExecutor, imagem `meka-dw-airflow:3.1.5` (Cosmos + dbt), em `https://dw.mekatronik.com.br/airflow/` | `nuvem/airflow/` |
+| Claude-byte | extratores Python no lugar do Airbyte (Sheets, MySQL do Flowup, OData do Agiliza), DAGs `claudebyte_*` | `nuvem/claudebyte/` |
+| Claude-Metadata | catálogo em YAML (24 tabelas gold, 359 colunas, convertido das `om_docs_*`), `COMMENT ON` a cada ciclo e página em `https://dw.mekatronik.com.br/` | `nuvem/catalogo/` |
+| ícones | Meka + mascote, um para cada ferramenta | `nuvem/icones/` |
+
+O contrato do Claude-byte é gravar a raw **igual ao Airbyte**: mesmos schema, tabela e coluna (caixa e
+transliteração), colunas `_airbyte_*`, tudo varchar nas planilhas. A diferença deliberada: a tabela existente
+é preservada (TRUNCATE + COPY numa transação), então a ordem das colunas não muda e o leitor nunca a vê vazia.
+O mapa completo de fontes, tipos e armadilhas está em
+[`migracao-cloud/mapa-fontes-e-modelos.md`](../migracao-cloud/mapa-fontes-e-modelos.md).
+
 ## Pendências da migração
 
 Estão no [10 §E](10-pendencias.md), junto com as demais.
