@@ -128,8 +128,10 @@ ambiente, `env_var()`) e **rotacionar** o token, que não expira.
 3. **MMGP e VoE são módulos do Mekaverso.** Perguntado ao Mekaverso (P5 do pedido) qual o jeito certo de
    o DW ler dados de lá na nuvem.
 4. **ARM ou x86 na VM do DW.** Fechada em 23/12/2026: A1 ARM, ver [11 §tauren](11-migracao-nuvem.md#a-vm-da-nuvem-tauren-23122026).
-5. **Caminho do Power BI.** Confirmar o IP de saída do gateway do Power BI (escritório) e se o conector
-   aceita o Postgres com TLS obrigatório.
+5. **Caminho do Power BI.** Montado em 23/12/2026 (5432 com TLS, só `dw_leitura`, origem filtrada, ver
+   [11 §Power BI](11-migracao-nuvem.md#power-bi-na-nuvem)). Falta o Wollace dizer em que máquina roda o
+   gateway (o IP de saída que entra em `origens-pg` e na lista da OCI) e confirmar que o conector aceita o
+   TLS obrigatório com o certificado Let's Encrypt.
 6. **Código de produção fora do git** ([0.2](#02-código-de-produção-fora-do-git)): sem ele no repositório,
    a VM nova não sobe o pipeline. É pré-requisito da migração.
 7. **Retorno do Mekaverso.** Aguardando o `meka-dw-proxy-retorno.md` (CSR, IP de saída, respostas P1 a P7).
@@ -138,9 +140,6 @@ ambiente, `env_var()`) e **rotacionar** o token, que não expira.
    [`recon_meka_dw.sh`](../migracao-cloud/recon/LEIAME.md); o Wollace passou o acesso a ele. O pacote é a
    base para montar a VM da nuvem e traz em `queda/` o journal do boot anterior. Causa da queda: não
    apurada; suspeita (inferência, pelo histórico de 06/11 e 13/11) de OOM do kind do Airbyte.
-9. **Clone na tauren espera o recon (23/12/2026).** A pilha está de pé, vazia. Falta: restaurar o dump
-   (`nuvem/dw/restaurar.sh`), gerar o `fontes.yaml` do Claude-byte do estado do Airbyte
-   (`nuvem/claudebyte/gerar_fontes.py`), trazer o projeto dbt e as macros do tar, pôr a service account do
-   Google e as credenciais do Flowup e do Agiliza em `segredos/`, e comparar raw e marts com produção.
-10. **Requirements do Airflow sem conferência.** `nuvem/airflow/requirements.txt` foi fixado sem o `pip freeze`
-   de produção (a KB diz cosmos 1.14.1, dbt-core 1.11.8, dbt-postgres 1.10.0 em out/2026); alinhar com o do recon.
+9. **Virada.** O clone está restaurado e validado ([11 §Validação](11-migracao-nuvem.md#validação-do-clone-23122026));
+   a virada segue o [roteiro](11-migracao-nuvem.md#virada-roteiro) e depende de alguém com acesso à VM
+   on-prem para os passos 1 e 4, e do item 5.

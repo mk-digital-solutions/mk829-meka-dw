@@ -105,11 +105,11 @@ Tudo em `/data/apps/meka-dw/` (cópia de [`nuvem/`](../nuvem) do repositório; s
 
 | peça | o que é | onde |
 |---|---|---|
-| `borda-nginx` | borda única na 443: roteador ALPN copiado da shaman, TLS do Let's Encrypt (acme.sh TLS-ALPN-01 na 10443), login básico | `nuvem/borda/` |
-| `dw-db` | PostgreSQL 16, usuário `admin`, database `postgres` (mesmo do on-prem), sem porta publicada; papel `dw_leitura` | `nuvem/dw/` |
+| `borda-nginx` | borda única na 443: roteador ALPN copiado da shaman, TLS do Let's Encrypt (acme.sh TLS-ALPN-01 na 10443), login Google (oauth2-proxy, lista `emails-autorizados`); o Airflow entra com o mesmo login (`AUTH_REMOTE_USER` pelo `X-Auth-Request-Email` que o nginx sobrescreve) e não publica porta própria | `nuvem/borda/` |
+| `dw-db` | PostgreSQL 16, usuário `admin`, database `postgres` (mesmo do on-prem); 5432 com TLS só para o Power BI (abaixo); papel `dw_leitura` | `nuvem/dw/` |
 | Airflow 3.1.5 | LocalExecutor, imagem `meka-dw-airflow:3.1.5` (Cosmos + dbt), em `https://dw.mekatronik.com.br/airflow/` | `nuvem/airflow/` |
 | Claude-byte | extratores Python no lugar do Airbyte (Sheets, MySQL do Flowup, OData do Agiliza), DAGs `claudebyte_*` | `nuvem/claudebyte/` |
-| Claude-Metadata | catálogo em YAML (24 tabelas gold, 359 colunas, convertido das `om_docs_*`), `COMMENT ON` a cada ciclo e página em `https://dw.mekatronik.com.br/` | `nuvem/catalogo/` |
+| Claude-Metadata | catálogo em YAML (24 tabelas gold, 359 colunas, convertido das `om_docs_*`), `COMMENT ON` a cada ciclo e página em `https://dw.mekatronik.com.br/catalogo/` | `nuvem/catalogo/` |
 | ícones | Meka + mascote, um para cada ferramenta | `nuvem/icones/` |
 
 O contrato do Claude-byte é gravar a raw **igual ao Airbyte**: mesmos schema, tabela e coluna (caixa e
@@ -117,6 +117,89 @@ transliteração), colunas `_airbyte_*`, tudo varchar nas planilhas. A diferenç
 é preservada (TRUNCATE + COPY numa transação), então a ordem das colunas não muda e o leitor nunca a vê vazia.
 O mapa completo de fontes, tipos e armadilhas está em
 [`migracao-cloud/mapa-fontes-e-modelos.md`](../migracao-cloud/mapa-fontes-e-modelos.md).
+
+### Bancos da tauren
+
+| database | para quê |
+|---|---|
+| `postgres` | o DW da nuvem: restaurado do dump de produção às 16:28 de 23/12/2026 e, desde então, alimentado pelo Claude-byte e pelo dbt |
+| `producao_recon` | cópia intacta do dump de produção de 23/12/2026, só para comparar (`nuvem/validacao/comparar.py`) |
+| `dbt_teste` | cópia do `producao_recon` onde a cadeia dbt roda sobre a mesma entrada de produção, para comparar os marts |
+
+`producao_recon` e `dbt_teste` podem ser apagados depois da virada (`dropdb`), liberando ~15 GB.
+
+## Validação do clone (23/12/2026)
+
+**Raw (Claude-byte x Airbyte).** `comparar.py` compara cada tabela do `postgres` com o `producao_recon`:
+colunas, tipos, contagem e um hash por linha sem as `_airbyte_*`. Foi o que achou as regras do Airbyte que
+o extrator tinha que copiar (todas conferidas contra as 11.776 colunas de catálogo de produção):
+
+- planilha lida com o valor **formatado**; célula vazia ou só com espaços vira NULL; linha toda vazia sai;
+- só entram as colunas escolhidas no catálogo da conexão (no Flowup isso deixa de fora `Password`, `Salt` e
+  `Token` do `membro`); coluna do catálogo que sumiu da aba entra NULL;
+- cabeçalho repetido ganha a célula no nome (`NOME` em B1 e em F1 viram `NOME_B1` e `NOME_F1`);
+- nome: espaços em volta de quebra de linha viram um espaço, acento sai, todo caractere fora de
+  `[A-Za-z0-9_]` vira `_` sem colapsar, e nome que começa com dígito ganha `_` (`16/11/2026` → `_16_11_2026`);
+  o prefixo da conexão entra antes da regra (`mk921_` + `00 - BANCO` → `mk921_00___BANCO`);
+- no Flowup, texto vazio vira NULL (só espaços fica), número sai como o JSON do Airbyte (`0.00` → `0`,
+  `3.0` → `3`), e o MySQL exige TLS.
+
+Resultado às 19:10: das 946 tabelas de `public`, `raw_cronogramas` e `raw_flowup`, **o conteúdo bate em todas**,
+salvo edições feitas nas planilhas e no Flowup depois do dump das 02:15 (conferidas uma a uma: uma data de
+status mudada, um apontamento com horário corrigido, tarefas reordenadas, linhas novas). As 548 tabelas que a
+nuvem não extrai são de conexões inativas ou depreciadas em produção, e nenhuma delas recebeu carga de
+produção depois de 28/10/2026. A cadência é a de produção: planilhas de hora em hora (195 conexões ativas, um
+`batchGet` por planilha, ~7 min para todas com 4 em paralelo) e Flowup a cada 2 h (32 tabelas em ~1 min). As
+conexões OData (Agilizatronik, VoE, MMGP) estão inativas em produção, e a `claudebyte_agiliza` fica pausada.
+
+**Cota do Google.** A service account `sheets-teste@sheetsproject-490617` é a mesma do Airbyte de produção,
+e a cota é de 60 leituras por minuto por usuário. Enquanto os dois rodam, disputam a cota; o extrator espera
+e tenta de novo (9 tentativas, até 64 s). A disputa acaba quando o Airbyte on-prem parar.
+
+**Marts (dbt).** As DAGs de produção rodam na nuvem nas mesmas versões (Cosmos 1.14.1, dbt-core 1.11.8,
+dbt-postgres 1.10.0). As dez DAGs da cadeia passaram no `postgres` às 19:22 com os dados novos.
+<!-- MARTS -->
+
+## Power BI na nuvem
+
+O conector do Power BI (Npgsql) abre com o `SSLRequest` do protocolo Postgres antes do TLS, e por isso o
+nginx não consegue rotear o banco pela 443 por SNI, como pede o padrão da casa. A exceção, declarada no
+`nuvem/dw/compose.yaml`:
+
+- a 5432 sai só em IPv4, com TLS (o mesmo certificado Let's Encrypt da borda, copiado por
+  `nuvem/dw/certificado-pg.sh`, que o acme.sh chama na renovação);
+- `nuvem/dw/pg_hba.conf`: de fora só entra o `dw_leitura`, com TLS e senha; o gateway da `datahub-net`
+  (por onde o docker-proxy entrega conexão sem a origem real) é recusado; o `admin` só de dentro da rede;
+- `dw_leitura`: `SELECT` em todos os schemas menos `claudebyte`, transação só leitura, até 20 conexões; o
+  Claude-Metadata reconcede o acesso a cada ciclo para os schemas que o dbt criar; senha em
+  `segredos/.env` (`DW_LEITURA_PASSWORD`);
+- a origem é filtrada duas vezes: na cadeia `DW-PG` da `DOCKER-USER` (`nuvem/dw/firewall-pg.sh`, lista
+  `origens-pg`, unidade `dw-pg-firewall.service`; lista vazia = porta fechada) e na lista de segurança da
+  OCI, que só abre a 5432 na virada.
+
+Falta saber, do Wollace, em que máquina roda o gateway do Power BI e com que usuário ele lê hoje
+([10 §E5](10-pendencias.md)).
+
+## Virada (roteiro)
+
+Na véspera, a nuvem roda em paralelo com o on-prem, com tudo despausado menos a escrita na Planilha de
+Gestão e a `claudebyte_agiliza`.
+
+1. **On-prem para de escrever.** Pausar o `pipeline_transformacao` no Airflow on-prem (é ele que escreve na
+   Planilha de Gestão) e conter o Airbyte como manda a regra 6 (pausar o `workload-launcher` antes de
+   qualquer coisa). Quem faz: quem tem acesso à VM on-prem (Wollace ou Rafael).
+2. **Nuvem passa a escrever.** `airflow variables set nuvem_escreve_planilha_gestao sim` no scheduler da
+   tauren. No próximo :30 a `sheets_planilha_gestao` entra na cadeia.
+3. **Abrir o banco para o gateway.** Pôr o IP de saída da máquina do gateway em
+   `/data/apps/meka-dw/dw/origens-pg`, rodar `sudo /data/apps/meka-dw/dw/firewall-pg.sh` e criar a regra de
+   entrada TCP 5432 só desse IP na lista de segurança da subnet na console da OCI.
+4. **Trocar a fonte no Power BI.** No gateway e nos conjuntos de dados: servidor `dw.mekatronik.com.br:5432`,
+   banco `postgres`, usuário `dw_leitura`, criptografia ligada. Atualizar um conjunto à mão e conferir.
+5. **Conferir.** Painel em `https://dw.mekatronik.com.br/painel/` (cargas e falhas), refresh agendado das
+   07, 10, 13, 16 e 19h, e a Planilha de Gestão no ciclo seguinte.
+
+**Volta atrás:** Variable em `nao` na nuvem, despausar o `pipeline_transformacao` e o Airbyte on-prem e
+devolver a fonte do Power BI para `192.168.0.157`. Nada no on-prem é apagado na virada.
 
 ## Pendências da migração
 
