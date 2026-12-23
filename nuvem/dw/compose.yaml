@@ -1,7 +1,9 @@
 # Banco do Meka DW na nuvem: PostgreSQL 16, restaurado do pg_dump -Fc do on-prem (kb/11).
 # Mesmo nome de database (postgres) e de usuario (admin) do on-prem, para o dbt e o Power BI nao mudarem.
-# Sem porta publicada: Airflow e borda falam pela datahub-net. O caminho do Power BI (5432 com TLS,
-# so para o IP do gateway) e excecao a decidir (kb/10 E5); quando entrar, publica aqui.
+# Airflow e borda falam pela datahub-net. A 5432 sai só em IPv4 e só para o Power BI: exceção à porta
+# única 443 (o conector do Power BI abre com o SSLRequest do Postgres, sem SNI para o nginx rotear).
+# Fica fechada pela DOCKER-USER (firewall-pg.sh, lista origens-pg) e pela lista de segurança da OCI;
+# de fora só entra o dw_leitura, com TLS (pg_hba.conf).
 name: dw
 
 services:
@@ -33,10 +35,24 @@ services:
       - log_min_duration_statement=5000
       - -c
       - timezone=Etc/UTC   # o de produção (recon de 23/12/2026): now(), current_date e texto de timestamptz iguais
+      - -c
+      - hba_file=/etc/postgresql/pg_hba.conf
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/certs/fullchain.pem
+      - -c
+      - ssl_key_file=/certs/privkey.pem
+      - -c
+      - log_connections=on
+    ports:
+      - "0.0.0.0:5432:5432"
     volumes:
       - dw-db-data:/var/lib/postgresql/data
       - ./init:/docker-entrypoint-initdb.d:ro
       - /data/apps/meka-dw/restore:/restore:ro
+      - ./pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+      - /data/certs/dw-pg:/certs:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "admin", "-d", "postgres"]
       interval: 10s

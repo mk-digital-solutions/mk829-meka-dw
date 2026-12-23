@@ -1,0 +1,12 @@
+[Unit]
+Description=Filtro de origem da 5432 do dw-db (Meka DW)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/data/apps/meka-dw/dw/firewall-pg.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
