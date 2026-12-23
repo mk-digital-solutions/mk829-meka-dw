@@ -42,8 +42,13 @@ def streams(catalogo: dict) -> list[str]:
         if cfg and cfg.get("selected") is False:
             continue
         st = s.get("stream") or {}
-        if st.get("name"):
-            nomes.append(st["name"])
+        if not st.get("name"):
+            continue
+        # campos que o Airbyte grava (catálogo da conexão); sem a lista, entram todos os cabeçalhos
+        campos = [f["name"] for f in (s.get("fields") or []) if f.get("name")]
+        if not campos:
+            campos = list(((st.get("json_schema") or st.get("jsonSchema") or {}).get("properties") or {}).keys())
+        nomes.append({"aba": st["name"], "colunas": campos} if campos else st["name"])
     return nomes
 
 
@@ -52,6 +57,7 @@ def main(pasta: str):
     defs = {d["id"]: d for d in jsonl(base / "actor_definition.jsonl")}
     atores = {a["id"]: a for a in jsonl(base / "actor.jsonl")}
     sheets, flowup_tabs, flowup_prefixo, avisos = [], [], "fct_", []
+    flowup_cols: dict[str, list[str]] = {}
     for c in sorted(jsonl(base / "connection.jsonl"), key=lambda x: x.get("name", "")):
         if c.get("status") == "deprecated":
             continue
@@ -79,12 +85,16 @@ def main(pasta: str):
             })
         elif "mysql" in tipo or "mariadb" in tipo:
             flowup_prefixo = prefixo or flowup_prefixo
-            flowup_tabs += [a for a in abas if a not in flowup_tabs]
+            flowup_tabs += [n for n in (a if isinstance(a, str) else a["aba"] for a in abas) if n not in flowup_tabs]
+            for a in abas:
+                if isinstance(a, dict):
+                    flowup_cols[a["aba"]] = a["colunas"]
         else:
             avisos.append(f"{c['name']}: fonte '{tipo}' fica com a configuração manual (odata)")
     doc = {
         "sheets": sheets,
-        "flowup": {"schema": "raw_flowup", "prefixo": flowup_prefixo, "tabelas": sorted(flowup_tabs)},
+        "flowup": {"schema": "raw_flowup", "prefixo": flowup_prefixo, "tabelas": sorted(flowup_tabs),
+                   "colunas": {t: flowup_cols[t] for t in sorted(flowup_cols)}},
         "odata": [{"nome": "agilizatronik", "schema": "raw_agilizatronik",
                    "tabela": "fct_Meka_OData_Agilizatronik", "url_env": "AGILIZA_ODATA_URL"}],
     }

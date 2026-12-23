@@ -38,15 +38,18 @@ def rodar_planilha(fonte: dict) -> dict:
     conn.commit()
     resultado, erros = {}, []
     existentes = set(sheets.abas(fonte["spreadsheet_id"]))
+    pedidas = [a if isinstance(a, str) else a["aba"] for a in fonte["abas"]]
+    dados = sheets.ler_abas(fonte["spreadsheet_id"], [a for a in pedidas if a in existentes])
     for aba in fonte["abas"]:
         nome_aba = aba if isinstance(aba, str) else aba["aba"]
         tabela = (aba.get("tabela") if isinstance(aba, dict) else None) or (
-            fonte.get("prefixo", "") + destino.nome_airbyte(nome_aba)
+            destino.nome_airbyte(fonte.get("prefixo", "") + nome_aba)
         )
         if nome_aba not in existentes:
             erros.append(f"aba '{nome_aba}' não existe")
             continue
-        lote = sheets.lote_da_aba(fonte["spreadsheet_id"], nome_aba, fonte["schema"], tabela)
+        catalogo = aba.get("colunas") if isinstance(aba, dict) else None
+        lote = sheets.lote_da_aba(fonte["spreadsheet_id"], nome_aba, fonte["schema"], tabela, catalogo, dados[nome_aba])
         resultado[tabela] = destino.gravar(conn, f"sheets:{fonte['nome']}", lote, sync_id)
     conn.close()
     if erros and not resultado:
@@ -66,7 +69,8 @@ def rodar_flowup() -> dict:
     resultado = {}
     try:
         for t in cfg["tabelas"]:
-            lote = mysql.lote_da_tabela(my, t, cfg.get("schema", "raw_flowup"), cfg.get("prefixo", "fct_"))
+            lote = mysql.lote_da_tabela(my, t, cfg.get("schema", "raw_flowup"), cfg.get("prefixo", "fct_"),
+                                        (cfg.get("colunas") or {}).get(t))
             resultado[lote.tabela] = destino.gravar(conn, "flowup", lote, sync_id)
     finally:
         my.close()

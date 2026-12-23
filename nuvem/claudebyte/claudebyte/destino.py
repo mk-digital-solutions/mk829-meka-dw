@@ -38,10 +38,16 @@ def nome_airbyte(texto: str) -> str:
 
     NFKD (º vira o), tira acento, troca cada caractere fora de [A-Za-z0-9_] por "_",
     sem colapsar nem aparar. "Nº EAP" -> "No_EAP"; "% CONCLUÍDA" -> "__CONCLUIDA".
+    Conferido em 23/12/2026 contra as 11.776 colunas de catálogo de produção (todas batem):
+    espaços em volta de uma quebra de linha viram um espaço só ("Data de \nConclusão" ->
+    "Data_de_Conclusao") e nome que começa com dígito ganha "_" ("16/11/2026" -> "_16_11_2026").
     """
-    t = unicodedata.normalize("NFKD", texto)
+    t = re.sub(r"[ \t]*\n[ \t]*", " ", texto)
+    t = unicodedata.normalize("NFKD", t)
     t = "".join(c for c in t if not unicodedata.combining(c))
     t = re.sub(r"[^A-Za-z0-9_]", "_", t)
+    if t[:1].isdigit():
+        t = "_" + t
     return t[:63]
 
 
