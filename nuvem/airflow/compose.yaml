@@ -79,6 +79,11 @@ x-airflow-common: &airflow-common
     - /data/apps/meka-dw/segredos/google-sa.json:/opt/airflow/segredos/google-sa.json:ro
     # Dado gerado pelo Airflow: volume nomeado.
     - airflow-logs:/opt/airflow/logs
+  # Segredos das fontes genéricas do Claude-byte (CLAUDEBYTE_SEGREDO_*), postos por um administrador.
+  # Só esse arquivo entra inteiro no ambiente; o .env do compose continua passando variável por variável.
+  env_file:
+    - path: /data/apps/meka-dw/segredos/claudebyte-fontes.env
+      required: false
   user: "${AIRFLOW_UID:-50000}:0"
   logging: *log-docker
   restart: unless-stopped
@@ -199,6 +204,31 @@ services:
       - /data:/data:ro
     healthcheck:
       disable: true
+
+  # Tela de cadastro do Claude-byte (nuvem/claudebyte/tela), servida pela borda em /claudebyte/ atrás do
+  # login Google. Sem porta publicada: só a borda alcança, pela datahub-net. Grava o fontes.yaml (com trava,
+  # backup em .backups/ e auditoria em claudebyte.auditoria) e roda a extração de uma fonte na hora.
+  # A pasta nuvem/claudebyte é do usuário ubuntu (1001) com escrita de grupo; group_add dá ao uid 50000
+  # escrita nela, e o código em claudebyte/claudebyte fica sem escrita de grupo (chmod g-w no deploy).
+  claudebyte:
+    <<: *airflow-common
+    entrypoint: ["python", "-m", "uvicorn", "tela.app:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+    command: []
+    working_dir: /opt/airflow/claudebyte
+    group_add: ["1001"]
+    environment:
+      <<: *airflow-common-env
+      CLAUDEBYTE_CONFIG: /opt/airflow/claudebyte/fontes.yaml
+    volumes:
+      - ../claudebyte:/opt/airflow/claudebyte
+      - /data/apps/meka-dw/segredos/google-sa.json:/opt/airflow/segredos/google-sa.json:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/saude', timeout=5)"]
+      interval: 30s
+      retries: 3
+    depends_on:
+      airflow-db:
+        condition: service_healthy
 
   # Migra o banco, cria o admin e acerta dono das pastas. Roda e sai.
   airflow-init:

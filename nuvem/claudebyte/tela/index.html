@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude-byte · Meka DW</title>
+<link rel="icon" href="/favicon.ico">
+<style>
+  @font-face { font-family:"Mulish"; font-weight:400; font-display:swap; src:url("/fontes/mulish-400.woff2") format("woff2"); }
+  @font-face { font-family:"Mulish"; font-weight:700; font-display:swap; src:url("/fontes/mulish-700.woff2") format("woff2"); }
+  :root { --azul:#026AEF; --marinho:#023659; --texto:#1F2937; --suave:#6B7280; --terc:#9CA3AF; --borda:#E5E7EB;
+          --fundo:#FFFFFF; --elev:#F9FAFB; --enf:#F3F4F6; --vermelho:#DB311B; --amarelo:#EFCB1D; --verde:#4d7c0f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.55 "Mulish", system-ui, -apple-system, sans-serif; color:var(--texto); background:var(--elev); hyphens:none; }
+  header { display:flex; align-items:center; gap:12px; padding:12px 24px; background:var(--fundo); border-bottom:1px solid var(--borda); flex-wrap:wrap; }
+  header a.volta { color:var(--suave); text-decoration:none; font-size:14px; }
+  header strong { font-size:18px; } header .quem { margin-left:auto; color:var(--suave); font-size:13px; }
+  main { max-width:1080px; margin:0 auto; padding:24px; }
+  h1 { font-size:28px; line-height:1.15; margin:0 0 6px; letter-spacing:-.02em; }
+  h2 { font-size:20px; margin:0 0 12px; color:var(--azul); letter-spacing:-.01em; }
+  p.lead { color:var(--suave); margin:0 0 20px; max-width:68ch; }
+  nav.abas { display:flex; gap:4px; border-bottom:1px solid var(--borda); margin-bottom:20px; flex-wrap:wrap; }
+  nav.abas button { background:none; border:0; border-bottom:3px solid transparent; padding:10px 14px; font:inherit; font-weight:700; color:var(--suave); cursor:pointer; }
+  nav.abas button.ativa { color:var(--azul); border-bottom-color:var(--azul); }
+  .painel { background:var(--fundo); border:1px solid var(--borda); border-radius:8px; padding:20px; margin-bottom:16px; }
+  .presets { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; }
+  .preset { text-align:left; background:var(--fundo); border:1px solid var(--borda); border-radius:8px; padding:14px 16px; cursor:pointer; font:inherit; color:inherit; display:flex; gap:12px; align-items:flex-start; }
+  .preset:hover { border-color:var(--azul); }
+  .preset.escolhido { border:3px solid var(--azul); padding:12px 14px; }
+  .preset svg { flex:none; width:32px; height:32px; }
+  .preset b { display:block; } .preset span { color:var(--suave); font-size:14px; }
+  label { display:block; font-weight:700; font-size:14px; margin:14px 0 4px; }
+  label small { font-weight:400; color:var(--suave); }
+  input[type=text], input[type=number], select, textarea { width:100%; font:inherit; padding:10px 12px; border:1px solid var(--borda); border-radius:4px; background:var(--fundo); color:var(--texto); }
+  input:focus, select:focus { outline:2px solid var(--azul); outline-offset:1px; }
+  .derivado { background:var(--enf); border-radius:4px; padding:10px 12px; font-size:14px; color:var(--suave); margin-top:14px; }
+  .derivado code, code { font-family:ui-monospace, "SFMono-Regular", Menlo, monospace; font-size:14px; color:var(--texto); }
+  .lista-checks { list-style:none; margin:0; padding:0; }
+  .lista-checks li { display:flex; gap:10px; padding:10px 0; border-bottom:1px solid var(--borda); }
+  .lista-checks li:last-child { border-bottom:0; }
+  .icone { flex:none; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; color:#fff; }
+  .ok .icone { background:var(--azul); } .aviso .icone { background:var(--amarelo); color:var(--texto); } .bloqueio .icone { background:var(--vermelho); }
+  .lista-checks b { display:block; } .lista-checks div > span { color:var(--suave); font-size:14px; overflow-wrap:anywhere; }
+  .lista-checks div { min-width:0; } .resumo code, .derivado code { overflow-wrap:anywhere; }
+  .icone svg { width:16px; height:16px; } .grande svg { width:22px; height:22px; }
+  .acesso { border:3px solid var(--vermelho); border-radius:8px; padding:18px; margin:16px 0; background:var(--fundo); }
+  .acesso.liberado { border-color:var(--azul); }
+  .acesso h3 { margin:0 0 8px; font-size:18px; display:flex; gap:10px; align-items:center; }
+  .grande { width:36px; height:36px; font-size:20px; }
+  .conta { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:10px 0; }
+  .conta code { background:var(--enf); padding:8px 10px; border-radius:4px; word-break:break-all; }
+  .acesso ol { margin:10px 0; padding-left:22px; } .acesso li { margin:4px 0; }
+  .espera { color:var(--suave); font-size:14px; }
+  button.acao, a.acao { display:inline-flex; align-items:center; gap:6px; background:var(--azul); color:#fff; border:0; border-radius:999px; padding:10px 18px; font:inherit; font-weight:700; cursor:pointer; text-decoration:none; }
+  button.secundaria, a.secundaria { background:var(--fundo); color:var(--azul); border:1px solid var(--azul); }
+  button.perigo { background:var(--fundo); color:var(--vermelho); border:1px solid var(--vermelho); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  button.pequeno { padding:5px 12px; font-size:13px; }
+  .resumo { display:grid; gap:6px; font-size:15px; }
+  .confirma { display:flex; gap:8px; align-items:flex-start; margin:12px 0; font-size:14px; }
+  .confirma input { margin-top:4px; }
+  .sucesso { border-left:4px solid var(--azul); }
+  .rolagem { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { text-align:left; padding:8px; border-bottom:1px solid var(--borda); vertical-align:top; }
+  th { color:var(--suave); font-size:12px; text-transform:uppercase; letter-spacing:.06em; }
+  .selo { display:inline-block; border-radius:999px; padding:1px 10px; font-size:12px; font-weight:700; border:1px solid var(--borda); white-space:nowrap; }
+  .selo.on { color:var(--azul); border-color:var(--azul); } .selo.off { color:var(--suave); }
+  .filtros { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; } .filtros input { flex:1 1 220px; } .filtros select { flex:0 1 220px; }
+  .abas-planilha { display:flex; flex-wrap:wrap; gap:6px 16px; }
+  .abas-planilha label { font-weight:400; margin:0; display:flex; gap:6px; align-items:center; }
+  .escondido { display:none; }
+  .erro { color:var(--vermelho); font-weight:700; }
+  footer { color:var(--terc); font-size:12px; text-align:center; padding:12px 0 24px; }
+  @media (max-width:600px) { main { padding:16px; } h1 { font-size:24px; } .painel { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="volta" href="/">← Meka DW</a>
+  <img src="/claudebyte.svg" alt="Símbolo do Claude-byte" width="28" height="28">
+  <strong>Claude-byte</strong>
+  <span class="quem" id="quem"></span>
+</header>
+<main>
+  <h1>Cadastrar fonte de dados</h1>
+  <p class="lead">Escolha o tipo, cole o link e siga o que a tela pedir. Nada é gravado enquanto houver item em vermelho,
+     e cada passo diz o que corrigir e onde.</p>
+  <nav class="abas" role="tablist">
+    <button class="ativa" data-aba="cadastro" role="tab">Cadastrar</button>
+    <button data-aba="fontes" role="tab">Fontes cadastradas</button>
+    <button data-aba="historico" role="tab">Histórico</button>
+  </nav>
+
+  <section id="aba-cadastro">
+    <div class="painel">
+      <h2>1. O que você vai trazer?</h2>
+      <div class="presets" id="presets"></div>
+    </div>
+    <div class="painel escondido" id="passo-campos">
+      <h2>2. Dados da fonte</h2>
+      <p id="descricao-preset" class="lead"></p>
+      <form id="formulario" autocomplete="off" onsubmit="return false"></form>
+      <div class="derivado" id="derivado"></div>
+    </div>
+    <div class="painel escondido" id="passo-conferencia">
+      <h2>3. Conferência</h2>
+      <div id="bloco-acesso"></div>
+      <ul class="lista-checks" id="checagens"></ul>
+    </div>
+    <div class="painel escondido" id="passo-gravar">
+      <h2>4. Cadastrar</h2>
+      <div class="resumo" id="resumo"></div>
+      <label class="confirma escondido" id="confirma-avisos"><input type="checkbox" id="li-avisos">
+        <span>Li os avisos em amarelo e quero cadastrar assim mesmo.</span></label>
+      <p class="espera" id="motivo-travado"></p>
+      <button class="acao" id="btn-cadastrar" disabled>Cadastrar e trazer agora</button>
+    </div>
+    <div class="painel sucesso escondido" id="passo-pronto"></div>
+  </section>
+
+  <section id="aba-fontes" class="escondido">
+    <div class="painel">
+      <div class="filtros">
+        <input type="text" id="busca" placeholder="Buscar por nome, código, schema ou e-mail">
+        <select id="filtro-tipo"><option value="">Todos os tipos</option></select>
+      </div>
+      <p class="espera" id="contagem"></p>
+      <div class="rolagem"><table><thead><tr><th>fonte</th><th>tipo</th><th>destino</th><th>estado</th><th>cadastro</th><th></th></tr></thead>
+        <tbody id="tabela-fontes"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="aba-historico" class="escondido">
+    <div class="painel">
+      <p class="lead">Tudo o que foi cadastrado, desativado, reativado ou rodado pela tela ou pelo MCP, com quem fez.</p>
+      <div class="rolagem"><table><thead><tr><th>quando</th><th>quem</th><th>ação</th><th>fonte</th><th>resultado</th></tr></thead>
+        <tbody id="tabela-historico"></tbody></table></div>
+    </div>
+  </section>
+</main>
+<footer>Claude-byte · Meka DW · as regras ficam em claudebyte/servico.py, as mesmas que o MCP usa</footer>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const el = (tag, props = {}, ...filhos) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") e.className = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v !== undefined && v !== null) e.setAttribute(k, v);
+  }
+  for (const f of filhos.flat()) if (f !== null && f !== undefined) e.append(f instanceof Node ? f : document.createTextNode(String(f)));
+  return e;
+};
+async function api(caminho, corpo) {
+  const r = await fetch(caminho, corpo === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(corpo)});
+  const j = await r.json().catch(() => ({erro: "resposta inválida do servidor"}));
+  if (!r.ok) { const e = new Error(j.erro || r.statusText); e.detalhe = j.detalhe; e.status = r.status; throw e; }
+  return j;
+}
+const ICONES = {
+  cronograma: '<rect x="4" y="6" width="24" height="22" rx="2"/><path d="M4 12h24M10 3v6M22 3v6M9 17h6M9 22h10"/>',
+  alocacao_individual: '<circle cx="16" cy="11" r="5"/><path d="M6 28c1-6 5-9 10-9s9 3 10 9"/>',
+  planilha_avulsa: '<rect x="4" y="5" width="24" height="22" rx="2"/><path d="M4 12h24M4 19h24M13 5v22"/>',
+  mysql_tabelas: '<ellipse cx="16" cy="8" rx="10" ry="4"/><path d="M6 8v16c0 2 4.5 4 10 4s10-2 10-4V8M6 16c0 2 4.5 4 10 4s10-2 10-4"/>',
+  odata_entidade: '<path d="M6 8h20v16H6z"/><path d="M10 13h12M10 18h8"/><circle cx="25" cy="24" r="4"/>',
+  api_json: '<path d="M11 6c-3 0-3 2-3 5s-2 5-3 5c1 0 3 2 3 5s0 5 3 5M21 6c3 0 3 2 3 5s2 5 3 5c-1 0-3 2-3 5s0 5-3 5"/>',
+  csv_url: '<path d="M8 4h11l6 6v18H8z"/><path d="M19 4v6h6M12 16h9M12 21h9"/>',
+};
+const MARCAS = {ok: "M6 12.5l4 4 8-9", aviso: "M12 6v8M12 18v.5", bloqueio: "M7 7l10 10M17 7L7 17"};
+const marca = nivel => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("fill", "none"); s.setAttribute("stroke", nivel === "aviso" ? "#1F2937" : "#fff");
+  s.setAttribute("stroke-width", "3"); s.setAttribute("stroke-linecap", "round"); s.setAttribute("aria-hidden", "true");
+  s.innerHTML = `<path d="${MARCAS[nivel]}"/>`; return s; };
+const svg = id => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  s.setAttribute("viewBox", "0 0 32 32"); s.setAttribute("fill", "none"); s.setAttribute("stroke", "#026AEF");
+  s.setAttribute("stroke-width", "2"); s.setAttribute("stroke-linecap", "round"); s.setAttribute("stroke-linejoin", "round");
+  s.setAttribute("aria-hidden", "true"); s.innerHTML = ICONES[id] || ICONES.planilha_avulsa; return s; };
+
+let PRESETS = [], atual = null, ultima = null, contador = 0, relogioAcesso = null, adiado = null, abasMarcadas = new Set();
+
+// ------------------------------------------------------------ abas da página
+document.querySelectorAll("nav.abas button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("nav.abas button").forEach(x => x.classList.toggle("ativa", x === b));
+  for (const id of ["cadastro", "fontes", "historico"]) $("#aba-" + id).classList.toggle("escondido", id !== b.dataset.aba);
+  if (b.dataset.aba === "fontes") carregarFontes();
+  if (b.dataset.aba === "historico") carregarHistorico();
+}));
+
+// ------------------------------------------------------------ passo 1: preset
+async function iniciar() {
+  const eu = await api("api/eu").catch(() => null);
+  if (eu) $("#quem").textContent = eu.email;
+  const p = await api("api/presets");
+  PRESETS = p.presets;
+  const caixa = $("#presets");
+  for (const pr of PRESETS) {
+    caixa.append(el("button", {class: "preset", type: "button", "data-id": pr.id, onclick: () => escolher(pr.id)},
+      svg(pr.id), el("div", {}, el("b", {}, pr.titulo), el("span", {}, resumoCurto(pr)))));
+    $("#filtro-tipo").append(el("option", {value: pr.id}, pr.titulo));
+  }
+}
+const resumoCurto = pr => ({cronograma: "Planilha mkXXX do projeto", alocacao_individual: "BANCO_BI de um colaborador",
+  planilha_avulsa: "Qualquer planilha, abas à escolha", mysql_tabelas: "Tabelas de um banco MySQL",
+  odata_entidade: "Mendix, SAP, Dynamics", api_json: "GET que devolve JSON", csv_url: "Arquivo CSV publicado"}[pr.id] || pr.tipo);
+
+function escolher(id) {
+  atual = PRESETS.find(p => p.id === id); ultima = null; abasMarcadas = new Set();
+  document.querySelectorAll(".preset").forEach(b => b.classList.toggle("escolhido", b.dataset.id === id));
+  $("#descricao-preset").textContent = atual.descricao;
+  const f = $("#formulario"); f.replaceChildren();
+  for (const c of atual.campos) {
+    if (c.tipo === "lista_abas") { f.append(el("label", {}, c.rotulo), el("div", {class: "abas-planilha", id: "abas-planilha"},
+      el("span", {class: "espera"}, "Cole o link da planilha: as abas aparecem aqui para marcar."))); continue; }
+    const attrs = {type: c.tipo === "inteiro" ? "number" : "text", name: c.id, id: "campo-" + c.id,
+      placeholder: c.exemplo || "", oninput: agendarConferencia};
+    if (c.tipo === "inteiro") { attrs.min = 1; attrs.max = 24; attrs.value = c.padrao || ""; }
+    f.append(el("label", {for: "campo-" + c.id}, c.rotulo, c.tipo === "lista" ? el("small", {}, " (separe por vírgula)") : null), el("input", attrs));
+  }
+  $("#passo-campos").classList.remove("escondido");
+  for (const id of ["passo-conferencia", "passo-gravar", "passo-pronto"]) $("#" + id).classList.add("escondido");
+  mostrarDerivado(null);
+  f.querySelector("input")?.focus();
+}
+
+function campos() {
+  const out = {};
+  for (const c of atual.campos) {
+    if (c.tipo === "lista_abas") { out[c.id] = [...abasMarcadas]; continue; }
+    const v = ($("#campo-" + c.id) || {}).value || "";
+    out[c.id] = c.tipo === "lista" ? v.split(",").map(x => x.trim()).filter(Boolean) : v;
+  }
+  return out;
+}
+
+function mostrarDerivado(fonte) {
+  const d = $("#derivado");
+  if (!fonte) { d.textContent = atual && Object.keys(atual.derivado).length ? "O nome, o prefixo e o destino saem sozinhos do que você preencher." : "";
+                d.classList.toggle("escondido", !d.textContent); return; }
+  d.classList.remove("escondido");
+  d.replaceChildren(...["Vai virar a fonte ", el("code", {}, fonte.nome || "?"),
+    fonte.schema ? [" em ", el("code", {}, fonte.schema)] : "",
+    fonte.prefixo ? [", prefixo ", el("code", {}, fonte.prefixo)] : "", "."].flat().filter(x => x !== ""));
+}
+
+// ------------------------------------------------------------ passo 3: conferência
+function agendarConferencia() { clearTimeout(adiado); adiado = setTimeout(conferir, 600); }
+
+async function conferir() {
+  if (!atual) return;
+  const meu = ++contador;
+  const c = campos();
+  if (!Object.values(c).some(v => (Array.isArray(v) ? v.length : String(v).trim()))) return;
+  $("#passo-conferencia").classList.remove("escondido");
+  let r;
+  try { r = await api("api/validar", {preset: atual.id, campos: c}); }
+  catch (e) { $("#checagens").replaceChildren(el("li", {class: "bloqueio"}, el("span", {class: "icone"}, marca("bloqueio")), el("div", {}, el("b", {}, "Não consegui conferir"), el("span", {}, e.message)))); return; }
+  if (meu !== contador) return;  // chegou uma conferência mais nova
+  ultima = r;
+  mostrarDerivado(r.fonte);
+  desenharAcesso(r);
+  desenharAbas(r);
+  const lista = $("#checagens"); lista.replaceChildren();
+  const ordem = {bloqueio: 0, aviso: 1, ok: 2};
+  for (const ch of [...r.checagens].filter(x => x.id !== "acesso" || r.acesso?.tem_acesso || x.titulo !== "O Claude-byte ainda não lê esta planilha")
+                   .sort((a, b) => ordem[a.nivel] - ordem[b.nivel])) {
+    lista.append(el("li", {class: ch.nivel}, el("span", {class: "icone", "aria-label": ch.nivel}, ch.nivel === "ok" ? "✓" : ch.nivel === "aviso" ? "!" : "✕"),
+      el("div", {}, el("b", {}, ch.titulo), ch.mensagem ? el("span", {}, ch.mensagem) : null)));
+    lista.lastChild.firstChild.replaceChildren(marca(ch.nivel));
+  }
+  desenharGravar(r);
+}
+
+function desenharAcesso(r) {
+  const caixa = $("#bloco-acesso");
+  clearInterval(relogioAcesso); relogioAcesso = null;
+  if (!r.acesso) { caixa.replaceChildren(); return; }
+  if (r.acesso.tem_acesso) {
+    const antes = caixa.querySelector(".acesso:not(.liberado)");
+    caixa.replaceChildren(antes ? el("div", {class: "acesso liberado"}, el("h3", {}, el("span", {class: "icone grande", style: "background:#026AEF"}, marca("ok")),
+      "Pronto, o Claude-byte já lê a planilha")) : "");
+    return;
+  }
+  const btnCopiar = el("button", {class: "acao secundaria pequeno", type: "button", onclick: async ev => {
+    await navigator.clipboard.writeText(r.acesso.conta_servico).catch(() => {});
+    ev.target.textContent = "Copiado"; setTimeout(() => ev.target.textContent = "Copiar e-mail", 2000); }}, "Copiar e-mail");
+  caixa.replaceChildren(el("div", {class: "acesso", role: "alert"},
+    el("h3", {}, el("span", {class: "icone grande", style: "background:#DB311B"}, marca("bloqueio")), "O Claude-byte ainda não lê esta planilha"),
+    el("div", {}, "Compartilhe a planilha, como Leitor, com a conta de serviço do Meka DW:"),
+    el("div", {class: "conta"}, el("code", {}, r.acesso.conta_servico), btnCopiar,
+      el("a", {class: "acao pequeno", href: r.acesso.url_planilha, target: "_blank", rel: "noopener"}, "Abrir a planilha")),
+    el("ol", {}, r.acesso.passos.map(p => el("li", {}, p))),
+    el("div", {class: "espera"}, "Confiro de novo a cada 5 segundos. Quando o compartilhamento chegar, isto vira verde sozinho.")));
+  relogioAcesso = setInterval(conferir, 5000);
+}
+
+function desenharAbas(r) {
+  const caixa = $("#abas-planilha");
+  if (!caixa || !r.planilha) return;
+  caixa.replaceChildren(...r.planilha.abas.map(a => el("label", {},
+    el("input", {type: "checkbox", value: a, ...(abasMarcadas.has(a) ? {checked: "checked"} : {}), onchange: ev => {
+      ev.target.checked ? abasMarcadas.add(a) : abasMarcadas.delete(a); agendarConferencia(); }}), a)));
+}
+
+function desenharGravar(r) {
+  const passo = $("#passo-gravar"); passo.classList.remove("escondido");
+  const bloqueios = r.checagens.filter(c => c.nivel === "bloqueio"), avisos = r.checagens.filter(c => c.nivel === "aviso");
+  const res = $("#resumo"); res.replaceChildren();
+  if (r.fonte) {
+    res.append(el("div", {}, "Fonte ", el("code", {}, r.fonte.nome), " (", atual.titulo, ")"));
+    if (r.tabelas.length) res.append(el("div", {}, "Tabelas: ", r.tabelas.map((t, i) => [i ? ", " : "", el("code", {}, t)])));
+    if (r.depois) res.append(el("div", {class: "espera"}, r.depois));
+  }
+  $("#confirma-avisos").classList.toggle("escondido", !avisos.length || !!bloqueios.length);
+  const pode = r.ok && (!avisos.length || $("#li-avisos").checked);
+  $("#btn-cadastrar").disabled = !pode;
+  $("#motivo-travado").textContent = bloqueios.length ? `Falta resolver ${bloqueios.length} item(ns) em vermelho.`
+    : (avisos.length && !$("#li-avisos").checked ? "Leia os avisos em amarelo e marque a caixa acima." : "");
+}
+$("#li-avisos").addEventListener("change", () => ultima && desenharGravar(ultima));
+
+$("#btn-cadastrar").addEventListener("click", async () => {
+  const b = $("#btn-cadastrar"); b.disabled = true; b.textContent = "Cadastrando e trazendo os dados…";
+  try {
+    const r = await api("api/cadastrar", {preset: atual.id, campos: campos(), trazer_agora: true});
+    clearInterval(relogioAcesso);
+    const ex = r.extracao || {};
+    const pronto = $("#passo-pronto"); pronto.classList.remove("escondido");
+    pronto.replaceChildren(el("h2", {}, `Fonte ${r.fonte.nome} cadastrada`),
+      ex.erro ? el("p", {class: "erro"}, "Cadastrada, mas a primeira extração falhou: " + ex.erro + ". Ela tenta de novo na próxima hora cheia.")
+        : el("div", {class: "rolagem"}, el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "tabela"), el("th", {}, "linhas"))),
+            el("tbody", {}, Object.entries(ex.tabelas || {}).map(([t, n]) => el("tr", {}, el("td", {}, el("code", {}, t)), el("td", {}, n.toLocaleString("pt-BR"))))))),
+      (ex.avisos || []).length ? el("p", {class: "espera"}, "Avisos: " + ex.avisos.join("; ")) : "",
+      el("p", {}, r.depois || "A próxima extração agendada roda na hora cheia."),
+      el("button", {class: "acao secundaria", type: "button", onclick: () => location.reload()}, "Cadastrar outra"));
+    for (const id of ["passo-campos", "passo-conferencia", "passo-gravar"]) $("#" + id).classList.add("escondido");
+    pronto.scrollIntoView({behavior: "smooth"});
+  } catch (e) {
+    $("#motivo-travado").textContent = e.message;
+    if (e.detalhe && e.detalhe.checagens) { ultima = e.detalhe; conferir(); }
+  } finally { b.textContent = "Cadastrar e trazer agora"; }
+});
+
+// ------------------------------------------------------------ fontes cadastradas
+let buscaAdiada = null;
+$("#busca").addEventListener("input", () => { clearTimeout(buscaAdiada); buscaAdiada = setTimeout(carregarFontes, 300); });
+$("#filtro-tipo").addEventListener("change", carregarFontes);
+async function carregarFontes() {
+  const q = new URLSearchParams({texto: $("#busca").value, tipo: $("#filtro-tipo").value});
+  const r = await api("api/fontes?" + q);
+  $("#contagem").textContent = `${r.total} fonte(s)` + (r.total > r.fontes.length ? `, mostrando ${r.fontes.length}` : "");
+  const tb = $("#tabela-fontes"); tb.replaceChildren();
+  for (const f of r.fontes) {
+    const acoes = el("td", {});
+    if (f.ativo) acoes.append(el("button", {class: "acao secundaria pequeno", type: "button", onclick: ev => rodar(f.nome, ev.target)}, "Rodar agora"), " ");
+    acoes.append(el("button", {class: "acao secundaria pequeno", type: "button", onclick: ev => verResultado(f.nome, ev.target.closest("tr"))}, "Resultado"), " ");
+    if (f.editavel) acoes.append(f.ativo
+      ? el("button", {class: "acao perigo pequeno", type: "button", onclick: () => mudar(f.nome, false)}, "Desativar")
+      : el("button", {class: "acao secundaria pequeno", type: "button", onclick: () => mudar(f.nome, true)}, "Reativar"));
+    else acoes.append(el("span", {class: "espera"}, "fixa"));
+    tb.append(el("tr", {}, el("td", {}, el("b", {}, f.nome)), el("td", {}, f.preset || f.tipo),
+      el("td", {}, el("code", {}, f.schema || ""), el("div", {class: "espera"}, `${f.tabelas.length} tabela(s)`)),
+      el("td", {}, el("span", {class: "selo " + (f.ativo ? "on" : "off")}, f.ativo ? "ativa" : "desativada")),
+      el("td", {class: "espera"}, f.cadastrado_por ? [f.cadastrado_por, el("br"), (f.cadastrado_em || "").slice(0, 16).replace("T", " ")] : "Airbyte"),
+      acoes));
+  }
+}
+async function rodar(nome, b) {
+  b.disabled = true; b.textContent = "Rodando…";
+  try { const r = await api(`api/fontes/${encodeURIComponent(nome)}/rodar`, {});
+        const t = Object.values(r.extracao.tabelas || {}).reduce((a, n) => a + n, 0);
+        b.textContent = `Ok, ${t.toLocaleString("pt-BR")} linhas`; }
+  catch (e) { b.textContent = "Falhou"; alert(e.message); }
+}
+async function verResultado(nome, tr) {
+  const prox = tr.nextElementSibling;
+  if (prox && prox.classList.contains("detalhe")) { prox.remove(); return; }
+  const r = await api(`api/fontes/${encodeURIComponent(nome)}/resultado`);
+  const corpo = r.ultimo.length ? el("table", {}, el("tbody", {}, r.ultimo.map(e => el("tr", {},
+      el("td", {}, el("code", {}, e.tabela)), el("td", {}, (e.linhas ?? 0).toLocaleString("pt-BR") + " linhas"),
+      el("td", {class: e.status === "ok" ? "" : "erro"}, e.status), el("td", {class: "espera"}, (e.fim || "").slice(0, 16).replace("T", " "), e.erro ? " " + e.erro : "")))))
+    : el("span", {class: "espera"}, "Nenhuma extração registrada ainda.");
+  tr.after(el("tr", {class: "detalhe"}, el("td", {colspan: 6}, corpo)));
+}
+async function mudar(nome, ativo) {
+  let motivo = null;
+  if (!ativo) { motivo = prompt(`Desativar ${nome}? Ela para de ser extraída; as tabelas ficam como estão.\nMotivo (fica no histórico):`);
+                if (motivo === null) return; }
+  try { await api(`api/fontes/${encodeURIComponent(nome)}/${ativo ? "reativar" : "desativar"}`, ativo ? {} : {motivo}); carregarFontes(); }
+  catch (e) { alert(e.message); }
+}
+
+// ------------------------------------------------------------ histórico
+async function carregarHistorico() {
+  const r = await api("api/auditoria?limite=200");
+  const tb = $("#tabela-historico"); tb.replaceChildren();
+  if (!r.auditoria.length) tb.append(el("tr", {}, el("td", {colspan: 5, class: "espera"}, "Nada registrado ainda.")));
+  for (const a of r.auditoria) tb.append(el("tr", {}, el("td", {}, new Date(a.quando).toLocaleString("pt-BR")), el("td", {}, a.por),
+    el("td", {}, a.acao), el("td", {}, el("code", {}, a.fonte || "")), el("td", {class: a.resultado === "ok" ? "" : "erro"}, a.resultado)));
+}
+
+iniciar().catch(e => { document.querySelector("main").prepend(el("p", {class: "erro"}, "Não consegui carregar: " + e.message)); });
+</script>
+</body>
+</html>
