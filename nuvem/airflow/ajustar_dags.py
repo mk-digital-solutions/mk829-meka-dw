@@ -8,7 +8,8 @@ ninguém achar que o ajuste foi aplicado quando não foi):
 1. pipeline_transformacao: a escrita na Planilha de Gestão (sheets_planilha_gestao) só entra na
    cadeia com a Variable `nuvem_escreve_planilha_gestao` = "sim". Antes da virada, o on-prem é quem
    escreve, e o clone não pode escrever junto. No fim de cada ciclo entra o Claude-Metadata, que
-   reaplica as descrições nos marts recriados.
+   reaplica as descrições nos marts recriados, e logo antes dele a dbt_contribuicoes (modelos dbt
+   aprovados pelo MCP do DW, em models/contrib).
 2. dbt_planilhas_raw: o mapa sync_id -> conexão do BANCO_BI sai do controle do Claude-byte
    (claudebyte.execucoes + fontes.yaml) e não mais da API do Airbyte.
 """
@@ -56,6 +57,13 @@ if '["claudemetadata_catalogo"]' not in s:
     s2 = s.replace('    ["dbt_mmgp_mart"],\n]', '    ["dbt_mmgp_mart"],\n    ["claudemetadata_catalogo"],  # descrições do catálogo nos marts recriados\n]')
     if s2 == s:
         raise SystemExit("pipeline_transformacao.py: fim de CADEIAS não encontrado")
+    p.write_text(s2, encoding="utf-8")
+# contribuições de modelos dbt pelo MCP (dbt_contribuicoes): depois dos marts que elas leem, antes do catálogo
+s = p.read_text(encoding="utf-8")
+if '["dbt_contribuicoes"]' not in s:
+    s2 = s.replace('    ["claudemetadata_catalogo"],', '    ["dbt_contribuicoes"],  # modelos aprovados pelo MCP (models/contrib)\n    ["claudemetadata_catalogo"],', 1)
+    if s2 == s:
+        raise SystemExit("pipeline_transformacao.py: claudemetadata_catalogo não encontrado em CADEIAS")
     p.write_text(s2, encoding="utf-8")
 
 # 2. dbt_planilhas_raw
