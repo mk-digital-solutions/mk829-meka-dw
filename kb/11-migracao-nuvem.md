@@ -275,6 +275,41 @@ A nuvem já roda em paralelo com o on-prem (acima). No dia:
 **Volta atrás:** Variable em `nao` na nuvem, despausar o `pipeline_transformacao` e o Airbyte on-prem e
 devolver a fonte do Power BI para `192.168.0.157` pelo gateway on-prem (que não é desinstalado). Nada no on-prem é apagado na virada.
 
+## Governança de acesso: pedidos pelo Agiliza (24/12/2026)
+
+Pedido de trabalho no Meka DW e pedido de autorização passam pelo Agiliza, para ficar no radar de quem
+atende e com prazo. Criados pelo Hugo em 24/12/2026, na tela Configurações > Gerenciar Tipos de
+Solicitações do Agiliza (nenhuma ferramenta do gateway cria tipo).
+
+**DataOps: segmento Industrial DevOps (29, setor Transformação Digital), SLA de 48 h.** Responsáveis de
+todos: Hugo Fonsêca, Wollace Dantas, Rafael Rocha, Ewerton Santos, Igor Cabral, José Almeida e Maria
+Vitória Lima. O setor Transformação Digital está sem líder cadastrado, então ninguém mais entra por
+padrão; o Dênis não recebe chamado destes tipos (decisão do Hugo: ele tem o mesmo acesso que o Hugo em
+tudo, mas não é responsável, seguidor nem notificado).
+
+| id | tipo |
+|---|---|
+| 88 | Meka DW: cadastro de nova fonte de dados (aponta para a tela do Claude-byte no caso de cronograma) |
+| 89 | Meka DW: criação de modelo dbt |
+| 90 | Meka DW: alteração de modelo dbt |
+| 91 | Meka DW: desativação de fonte ou modelo |
+| 92 | Meka DW: correção de dado ou falha de carga |
+
+Cada tipo traz instruções e o modelo de campos (o texto que abre preenchido nos detalhes). Conferido
+com `agiliza__listar_tipos_de_solicitacao(29)`.
+
+**Cibersegurança: ainda não criados** ([10 §E11](10-pendencias.md)). Previstos, com SLA de 24 h e
+responsáveis Hugo Fonsêca, Guilherme Henrique, Tiago Cavalcanti e Rafael Lira (o "Rafa Gomes" do Hugo:
+Gomes e Lira são os dois sobrenomes dele, admin do gateway): Meka Gateway: concessão de acesso a sistema
+ou ferramenta; Meka Gateway: revogação de acesso; Meka Gateway: integração de novo sistema (MCP); Meka
+DW: concessão ou mudança de papel (admin, DataOps e cibersegurança, gestão, leitor).
+
+**Procedimento no gateway:** `pedir-autorizacao-no-agiliza` (v1, publicado em 24/12/2026, todos os
+papéis). Quando uma ferramenta do gateway é recusada por falta de grupo, permissão ou papel, de qualquer
+sistema (inclusive o `dw`), o agente não contorna, explica a recusa e propõe a solicitação certa no
+Agiliza, preenchida com sistema, ferramenta recusada, o que a pessoa queria e por quê, e só abre com o ok
+dela. Enquanto os tipos de Cibersegurança não existem, o procedimento manda usar o pedido genérico ao setor.
+
 ## Pendências da migração
 
 Estão no [10 §E](10-pendencias.md), junto com as demais.

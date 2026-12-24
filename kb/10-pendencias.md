@@ -148,3 +148,10 @@ ambiente, `env_var()`) e **rotacionar** o token, que não expira.
     git (commit automático na `dev-hugo`) ou se a tauren fica declarada como fonte de verdade da lista.
     Também a registrar: as duas fontes Mulish (`nuvem/borda/site/fontes/*.woff2`, 15 KB cada) entraram no
     repositório como binário, sem exceção registrada nas decisões do projeto.
+11. **Tipos de Cibersegurança no Agiliza (24/12/2026).** Os 4 tipos (concessão, revogação, integração de
+    sistema MCP, papel no Meka DW; SLA 24 h; Hugo Fonsêca, Guilherme Henrique, Tiago Cavalcanti e Rafael
+    Lira) não foram criados: o setor Cibersegurança (33, líder Hugo Carvalho) não tem nenhum segmento, e o
+    tipo só se prende a segmento; o campo do formulário lista apenas os segmentos que têm o Hugo como
+    responsável. Falta o Hugo decidir entre criar um segmento no setor 33 (com ele como responsável) ou
+    pendurar os 4 tipos no Industrial DevOps (29). Atenção: o líder do setor entra como responsável em
+    toda solicitação dele, então no setor 33 o Hugo Carvalho também receberia. Ver [11 §Governança](11-migracao-nuvem.md#governança-de-acesso-pedidos-pelo-agiliza-24122026).
