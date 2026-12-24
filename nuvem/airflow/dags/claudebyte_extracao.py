@@ -3,7 +3,10 @@
 Três DAGs, nas cadências que o Airbyte tinha (kb/02):
 - claudebyte_sheets: planilhas (cronogramas e alocação), de hora em hora no :00, uma task por planilha;
 - claudebyte_flowup: MySQL do Flowup, a cada 2 h;
-- claudebyte_agiliza: OData do Agilizatronik, a cada 6 h.
+- claudebyte_agiliza: OData do Agilizatronik, a cada 6 h;
+- claudebyte_fontes: as fontes genéricas da seção `fontes:` (MySQL, OData, API JSON, CSV por URL), cadastradas
+  pela tela /claudebyte/ ou pelo MCP; roda de hora em hora no :10 e cada fonte só extrai quando a hora é múltipla
+  do seu `a_cada_horas`.
 O pipeline_transformacao (dbt) roda no :30 e lê o que estiver gravado.
 """
 from __future__ import annotations
@@ -49,6 +52,22 @@ def claudebyte_agiliza():
     extrair()
 
 
+@dag(dag_id="claudebyte_fontes", schedule="10 * * * *", start_date=datetime(2026, 12, 1), catchup=False,
+     max_active_runs=1, default_args=PADRAO, tags=["claudebyte", "ingestao"])
+def claudebyte_fontes():
+    @task(max_active_tis_per_dag=4, execution_timeout=timedelta(minutes=30))
+    def extrair(fonte: dict, data_interval_end=None) -> dict:
+        from airflow.exceptions import AirflowSkipException
+
+        hora = data_interval_end.in_timezone("America/Recife").hour if data_interval_end else 0
+        if hora % int(fonte.get("a_cada_horas") or 1):
+            raise AirflowSkipException(f"{fonte['nome']} roda a cada {fonte['a_cada_horas']} h")
+        return rodar.rodar_generica(fonte)
+
+    extrair.expand(fonte=rodar.fontes_genericas())
+
+
 claudebyte_sheets()
 claudebyte_flowup()
 claudebyte_agiliza()
+claudebyte_fontes()

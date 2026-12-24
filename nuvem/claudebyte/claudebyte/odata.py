@@ -41,9 +41,14 @@ def ler_entidade(url: str, usuario: str | None, senha: str | None, pagina: int =
 
 
 def lote_da_entidade(schema: str, tabela: str, url: str | None = None, expand: str | None = None,
-                     colunas: list[str] | None = None) -> Lote:
-    itens = ler_entidade(url or os.environ["AGILIZA_ODATA_URL"], os.environ.get("AGILIZA_ODATA_USER"),
-                         os.environ.get("AGILIZA_ODATA_PASSWORD"), expand=expand)
+                     colunas: list[str] | None = None, usuario: str | None = None, senha: str | None = None,
+                     itens: list[dict] | None = None) -> Lote:
+    """Sem usuario/senha, usa os do Agilizatronik (AGILIZA_ODATA_USER/PASSWORD), como sempre fez.
+    `itens` já lidos (por exemplo de uma API JSON genérica) pulam a leitura."""
+    if itens is None:
+        if usuario is None:
+            usuario, senha = os.environ.get("AGILIZA_ODATA_USER"), os.environ.get("AGILIZA_ODATA_PASSWORD")
+        itens = ler_entidade(url or os.environ["AGILIZA_ODATA_URL"], usuario, senha, expand=expand)
     if colunas is None:
         colunas = []
         for it in itens:

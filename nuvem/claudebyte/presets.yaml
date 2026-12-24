@@ -1,0 +1,178 @@
+# Presets do Claude-byte: modelos de fonte que preenchem e travam campos na tela de cadastro e no MCP.
+# Lido por claudebyte/servico.py. Cada preset diz o tipo da fonte, os campos que a pessoa preenche,
+# o que é derivado sozinho (nome, prefixo, schema, abas) e quais conferências rodam antes de gravar.
+#
+# Campos derivados usam {campo} com o valor já normalizado (ex.: {codigo} = "930" para "MK930").
+# colunas_padrao: cabeçalhos que 80% ou mais das planilhas ativas têm (contados em 24/12/2026 no
+# catálogo do fontes.yaml). Faltar coluna é aviso, não bloqueio: a planilha pode ser de um modelo antigo.
+presets:
+  cronograma:
+    titulo: Cronograma de projeto
+    descricao: >-
+      A planilha mkXXX do projeto, com as abas 00 - ATIVIDADES, 00 - BANCO e 00 - ENTREGAS.
+      Vai para raw_cronogramas e entra sozinha no dbt (cronogramas_stg descobre as tabelas pelo nome).
+    tipo: sheets
+    secao: sheets
+    campos:
+      - id: codigo
+        rotulo: Código do projeto
+        exemplo: MK930
+        normalizar: codigo_mk          # aceita 930, mk930, MK 930; guarda só os dígitos
+        obrigatorio: true
+      - id: planilha
+        rotulo: Link da planilha
+        exemplo: https://docs.google.com/spreadsheets/d/.../edit
+        normalizar: spreadsheet_id
+        obrigatorio: true
+    derivado:
+      nome: "mk{codigo}"
+      prefixo: "mk{codigo}_"           # sempre minúsculo (regra 1 do AGENTS.md); a pessoa nunca digita
+      schema: raw_cronogramas
+    abas: ["00 - ATIVIDADES", "00 - BANCO", "00 - ENTREGAS"]
+    conferencias: [acesso, abas, nome_livre, planilha_livre, titulo_codigo, mk_duplicado, colunas_padrao, datas]
+    colunas_padrao:
+      "00 - ATIVIDADES": ["CC", "Nº EAP", "TÍTULO DA TAREFA", "ERFORÇO", "% CONCLUÍDA", "RESPONSÁVEL", "E.A.P. ENTREGA",
+                          "DATA DE INÍCIO", "DATA DE CONCLUSÃO", "VALOR DA ATIVIDADE", "DATA DE INÍCIO (LINHA DE BASE)",
+                          "DATA DE CONCLUSÃO (LINHA DE BASE)"]
+      "00 - BANCO": ["%", "MK", "Imped.", "Status\nData", "Status\nComentario", "Data de Conclusão",
+                     "Responsável Pendência", "Valor entregue (Cliente)", "Lições Aprendidas"]
+      "00 - ENTREGAS": ["%", "ENTREGA", "SEGMENTO", " CLIENTE ", "RESPONSÁVEL", "E.A.P. ENTREGA", "CENTRO DE CUSTO",
+                        "DATA DE INÍCIO", "COMISSÃO GESTÃO", "DATA DE CONCLUSÃO", "FAT. PESSOAL GESTÃO",
+                        "DATA DE INÍCIO (LINHA DE BASE)", "DATA DE CONCLUSÃO (LINHA DE BASE)"]
+    depois: >-
+      O dbt pega as tabelas novas no próximo pipeline_transformacao (de hora em hora, no :30).
+      Confira o código no Power BI depois do refresh.
+
+  alocacao_individual:
+    titulo: Alocação individual (BANCO_BI)
+    descricao: >-
+      A planilha de alocação de um colaborador, aba BANCO_BI. Vai para public.<pessoa>_BANCO_BI e entra
+      sozinha no fct_banco_bi (union das tabelas %_BANCO_BI).
+    tipo: sheets
+    secao: sheets
+    campos:
+      - id: pessoa
+        rotulo: Nome do colaborador
+        exemplo: Maria Souza
+        normalizar: slug_pessoa        # "Maria Souza" vira maria_souza
+        obrigatorio: true
+      - id: planilha
+        rotulo: Link da planilha
+        exemplo: https://docs.google.com/spreadsheets/d/.../edit
+        normalizar: spreadsheet_id
+        obrigatorio: true
+    derivado:
+      nome: "{pessoa}"
+      prefixo: "{pessoa}_"
+      schema: public
+    abas: [BANCO_BI]
+    conferencias: [acesso, abas, nome_livre, planilha_livre, colunas_padrao, datas]
+    colunas_padrao:
+      BANCO_BI: ["DATA", " Entrega ", " Proposta ", " Comissão ", " % Faturado ", " Fat. Produto ", " Fat. Serviço ",
+                 " Valor de Venda ", " Comissão Venda ", " Comissão Gestão ", " Fat. Pessoal Prd. ",
+                 " Fat. Pessoal Serv. ", " Fat. Pessoal Gestão ", " Comissão Assistência ",
+                 " Faturamento Assistência ", " Alocação (Centro de Custo) ", " Faturamento (Centro de Custo) "]
+    depois: O fct_banco_bi pega a tabela nova no próximo pipeline_transformacao (:30).
+
+  planilha_avulsa:
+    titulo: Planilha avulsa
+    descricao: >-
+      Qualquer planilha do Google: você escolhe as abas e o schema de destino. Cada aba vira uma tabela
+      <prefixo><aba> (nome normalizado como o Airbyte fazia). Nada no dbt lê a tabela até alguém criar o modelo.
+    tipo: sheets
+    secao: sheets
+    campos:
+      - id: nome
+        rotulo: Nome da fonte
+        exemplo: metas_comerciais
+        normalizar: slug
+        obrigatorio: true
+      - id: planilha
+        rotulo: Link da planilha
+        normalizar: spreadsheet_id
+        obrigatorio: true
+      - id: schema
+        rotulo: Schema de destino
+        exemplo: raw_planilhas_avulsas
+        normalizar: schema
+        obrigatorio: true
+      - id: prefixo
+        rotulo: Prefixo das tabelas (opcional)
+        exemplo: metas_
+        normalizar: prefixo
+      - id: abas
+        rotulo: Abas
+        tipo: lista_abas               # a tela mostra as abas da planilha para marcar; vazio é bloqueio na conferência
+    derivado: {}
+    conferencias: [acesso, abas, nome_livre, planilha_livre, tabelas_livres, datas]
+
+  mysql_tabelas:
+    titulo: Tabelas de um MySQL
+    descricao: >-
+      Uma ou mais tabelas de um banco MySQL/MariaDB, copiadas inteiras a cada execução, com os tipos do
+      Airbyte. A URL de conexão fica no .env da VM, numa variável CLAUDEBYTE_SEGREDO_*; aqui vai só o nome dela.
+    tipo: mysql
+    secao: fontes
+    campos:
+      - {id: nome, rotulo: Nome da fonte, normalizar: slug, obrigatorio: true}
+      - {id: url_env, rotulo: Variável com a URL (mysql://...), exemplo: CLAUDEBYTE_SEGREDO_ERP_URL, normalizar: env, obrigatorio: true}
+      - {id: tabelas, rotulo: Tabelas, tipo: lista, obrigatorio: true}
+      - {id: schema, rotulo: Schema de destino, exemplo: raw_erp, normalizar: schema, obrigatorio: true}
+      - {id: prefixo, rotulo: Prefixo das tabelas, exemplo: fct_, normalizar: prefixo}
+      - {id: a_cada_horas, rotulo: De quantas em quantas horas, tipo: inteiro, padrao: 2}
+    derivado: {}
+    conferencias: [nome_livre, segredo, conexao, tabelas_livres]
+
+  odata_entidade:
+    titulo: Entidade OData
+    descricao: >-
+      Uma entidade OData (Mendix, SAP, Dynamics) lida com paginação. Objetos e listas aninhados viram jsonb.
+      URL, usuário e senha ficam no .env da VM (variáveis CLAUDEBYTE_SEGREDO_*).
+    tipo: odata
+    secao: fontes
+    campos:
+      - {id: nome, rotulo: Nome da fonte, normalizar: slug, obrigatorio: true}
+      - {id: url_env, rotulo: Variável com a URL da entidade, normalizar: env, obrigatorio: true}
+      - {id: usuario_env, rotulo: Variável com o usuário (opcional), normalizar: env}
+      - {id: senha_env, rotulo: Variável com a senha (opcional), normalizar: env}
+      - {id: expand, rotulo: "$expand (opcional)"}
+      - {id: schema, rotulo: Schema de destino, normalizar: schema, obrigatorio: true}
+      - {id: tabela, rotulo: Tabela de destino, normalizar: tabela, obrigatorio: true}
+      - {id: a_cada_horas, rotulo: De quantas em quantas horas, tipo: inteiro, padrao: 6}
+    derivado: {}
+    conferencias: [nome_livre, segredo, conexao, tabelas_livres]
+
+  api_json:
+    titulo: API REST (JSON)
+    descricao: >-
+      Um GET que devolve JSON (lista de objetos, ou um objeto com a lista num caminho como data.items).
+      Cada chave do objeto vira coluna; aninhado vira jsonb. Token opcional numa variável CLAUDEBYTE_SEGREDO_*.
+    tipo: api_json
+    secao: fontes
+    campos:
+      - {id: nome, rotulo: Nome da fonte, normalizar: slug, obrigatorio: true}
+      - {id: url, rotulo: URL, normalizar: url_publica, obrigatorio: true}
+      - {id: caminho, rotulo: "Caminho da lista no JSON (opcional, ex.: data.items)"}
+      - {id: token_env, rotulo: Variável com o token Bearer (opcional), normalizar: env}
+      - {id: schema, rotulo: Schema de destino, normalizar: schema, obrigatorio: true}
+      - {id: tabela, rotulo: Tabela de destino, normalizar: tabela, obrigatorio: true}
+      - {id: a_cada_horas, rotulo: De quantas em quantas horas, tipo: inteiro, padrao: 6}
+    derivado: {}
+    conferencias: [nome_livre, segredo, conexao, tabelas_livres]
+
+  csv_url:
+    titulo: CSV por URL
+    descricao: >-
+      Um arquivo CSV publicado numa URL (por exemplo "Publicar na Web" do Google Sheets, ou um export).
+      Tudo grava como texto; célula vazia vira NULL.
+    tipo: csv_url
+    secao: fontes
+    campos:
+      - {id: nome, rotulo: Nome da fonte, normalizar: slug, obrigatorio: true}
+      - {id: url, rotulo: URL do CSV, normalizar: url_publica, obrigatorio: true}
+      - {id: separador, rotulo: "Separador (vazio = descobre sozinho)"}
+      - {id: schema, rotulo: Schema de destino, normalizar: schema, obrigatorio: true}
+      - {id: tabela, rotulo: Tabela de destino, normalizar: tabela, obrigatorio: true}
+      - {id: a_cada_horas, rotulo: De quantas em quantas horas, tipo: inteiro, padrao: 24}
+    derivado: {}
+    conferencias: [nome_livre, conexao, tabelas_livres]

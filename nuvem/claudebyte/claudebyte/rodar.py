@@ -94,6 +94,28 @@ def rodar_odata() -> dict:
     return resultado
 
 
+def fontes_genericas(somente_ativas: bool = True) -> list[dict]:
+    """Seção `fontes:` (MySQL, OData, API JSON, CSV por URL), cadastradas pela tela ou pelo MCP."""
+    return [f for f in config().get("fontes", []) or [] if f.get("ativo", True) or not somente_ativas]
+
+
+def rodar_generica(fonte: dict) -> dict:
+    from . import genericos
+
+    lotes = genericos.lotes(fonte)
+    conn = destino.conectar()
+    destino.preparar_controle(conn)
+    sync_id = destino.novo_sync_id(conn)
+    conn.commit()
+    resultado = {}
+    try:
+        for lote in lotes:
+            resultado[lote.tabela] = destino.gravar(conn, f"{fonte['tipo']}:{fonte['nome']}", lote, sync_id)
+    finally:
+        conn.close()
+    return {"fonte": fonte["nome"], "tabelas": resultado, "avisos": []}
+
+
 if __name__ == "__main__":
     alvo = sys.argv[1] if len(sys.argv) > 1 else "sheets"
     if alvo == "sheets":
@@ -105,3 +127,8 @@ if __name__ == "__main__":
         print(rodar_flowup())
     elif alvo == "odata":
         print(rodar_odata())
+    elif alvo == "fontes":
+        nomes = set(sys.argv[2:])
+        for f in fontes_genericas():
+            if not nomes or f["nome"] in nomes:
+                print(rodar_generica(f))
