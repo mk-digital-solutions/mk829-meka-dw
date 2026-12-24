@@ -230,6 +230,46 @@ services:
       airflow-db:
         condition: service_healthy
 
+  # MCP do Meka DW (nuvem/mcp), sistema `dw` do Meka Gateway: OAuth próprio (o login é o Google da borda) e as
+  # ferramentas airflow_*, catalogo_*, banco_*, claudebyte_*, dbt_*, admin_* e painel_*. Sem porta publicada: a borda
+  # expõe /mcp, /oauth/* e /.well-known/*. É também quem mantém o acesso: governanca.papeis no DW é a fonte de verdade,
+  # sincronizada na lista do oauth2-proxy (/data/apps/meka-dw/acesso) e nos papéis do Airflow.
+  mcp:
+    <<: *airflow-common
+    entrypoint: ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8090", "--no-access-log",
+                 "--proxy-headers", "--forwarded-allow-ips", "*"]
+    command: []
+    working_dir: /opt/mcp/app
+    group_add: ["1001"]
+    env_file:
+      - path: /data/apps/meka-dw/segredos/claudebyte-fontes.env
+        required: false
+      - path: /data/apps/meka-dw/segredos/mcp.env   # MCP_SECRET, MCP_BORDA_SEGREDO, DW_PROPOSTA_PASSWORD
+        required: true
+    environment:
+      <<: *airflow-common-env
+      PYTHONPATH: /opt/mcp/app:/opt/airflow/claudebyte
+      CLAUDEBYTE_CONFIG: /opt/airflow/claudebyte/fontes.yaml
+      AIRFLOW_ADMIN_USER: ${AIRFLOW_ADMIN_USER}
+      AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD}
+      DW_LEITURA_DSN: postgresql://dw_leitura:${DW_LEITURA_PASSWORD}@dw-db:5432/postgres
+      MCP_DBT_PROJETO: /srv/dbt
+    volumes:
+      - ../mcp:/opt/mcp:ro
+      - ../claudebyte:/opt/airflow/claudebyte
+      - ./dags/dbt/meka-dw:/srv/dbt
+      - /data/apps/meka-dw/acesso:/srv/acesso
+      - /data/apps/meka-dw/catalogo-site:/srv/catalogo:ro
+      - /data/apps/meka-dw/painel-site:/srv/painel:ro
+      - /data/apps/meka-dw/segredos/google-sa.json:/opt/airflow/segredos/google-sa.json:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/mcp-saude', timeout=5)"]
+      interval: 30s
+      retries: 3
+    depends_on:
+      airflow-db:
+        condition: service_healthy
+
   # Migra o banco, cria o admin e acerta dono das pastas. Roda e sai.
   airflow-init:
     <<: *airflow-common

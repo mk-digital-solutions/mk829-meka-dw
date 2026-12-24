@@ -1,0 +1,21 @@
+# Semente da governança de acesso do Meka DW (usada uma vez, com governanca.papeis vazia).
+# Formato: email papel [equipes separadas por vírgula: dataops, ciberseguranca].
+# Desenho de papéis decidido pelo Hugo em 24/12/2026 (cybersegurança às 20:34). Depois disso a fonte de verdade é a tabela
+# governanca.papeis (ferramentas admin_* do MCP); este arquivo não manda mais.
+# admin: poder total, inclusive gerir papéis
+hugo.fonseca@mekatronik.com.br admin dataops,ciberseguranca
+wollace.dantas@mekatronik.com.br admin dataops
+vanessa.barbalho@mekatronik.com.br admin
+guilherme.henrique@mekatronik.com.br admin ciberseguranca
+# Dênis (diretor): sempre o mesmo acesso do Hugo, fora de fluxo de aprovação e de aviso (Hugo, 24/12 20:43)
+denis@mekatronik.com.br admin dataops,ciberseguranca
+# elevado: tudo menos gerir papéis (equipe DataOps; cybersegurança entra aqui quando o segmento crescer)
+rafael.rocha@mekatronik.com.br elevado dataops
+ewerton.santos@mekatronik.com.br elevado dataops
+igor.cabral@mekatronik.com.br elevado dataops
+jose.almeida@mekatronik.com.br elevado dataops
+vitoria.lima@mekatronik.com.br elevado dataops
+# gestao: contribuidores (fontes novas e modelos dbt, com validação)
+monica.crystine@mekatronik.com.br gestao
+albert.gomes@mekatronik.com.br gestao
+gideon.neto@mekatronik.com.br gestao
