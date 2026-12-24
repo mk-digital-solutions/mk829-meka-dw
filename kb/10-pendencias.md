@@ -148,13 +148,18 @@ ambiente, `env_var()`) e **rotacionar** o token, que não expira.
     git (commit automático na `dev-hugo`) ou se a tauren fica declarada como fonte de verdade da lista.
     Também a registrar: as duas fontes Mulish (`nuvem/borda/site/fontes/*.woff2`, 15 KB cada) entraram no
     repositório como binário, sem exceção registrada nas decisões do projeto.
-11. **Tipos de Cibersegurança no Agiliza (24/12/2026).** Os 4 tipos (concessão, revogação, integração de
-    sistema MCP, papel no Meka DW; SLA 24 h; Hugo Fonsêca, Guilherme Henrique, Tiago Cavalcanti e Rafael
-    Lira) não foram criados: o setor Cibersegurança (33, líder Hugo Carvalho) não tem nenhum segmento, e o
-    tipo só se prende a segmento; o campo do formulário lista apenas os segmentos que têm o Hugo como
-    responsável. Falta o Hugo decidir entre criar um segmento no setor 33 (com ele como responsável) ou
-    pendurar os 4 tipos no Industrial DevOps (29). Atenção: o líder do setor entra como responsável em
-    toda solicitação dele, então no setor 33 o Hugo Carvalho também receberia. Ver [11 §Governança](11-migracao-nuvem.md#governança-de-acesso-pedidos-pelo-agiliza-24122026).
+11. **Tipos de Cibersegurança no Agiliza (24/12/2026).** O segmento Cibersegurança (42, Transformação
+    Digital, responsável Guilherme Henrique) existe, mas os 4 tipos não foram criados. O campo
+    "Setor/Segmento" do Novo Tipo só oferece os segmentos de que o próprio usuário é membro (o Hugo só tem o
+    29: `listar_setores(finalidade=solicitante)` devolve só Industrial DevOps). Ser responsável do segmento
+    não basta: testado com o Hugo como responsável temporário do 42, com novo login, e o 42 não apareceu;
+    a responsabilidade voltou ao Guilherme. O Hugo não aparece na tela Membros (nem por nome nem por
+    e-mail), então não há como pô-lo no 42 por lá; o cadastro de membro aceita vários segmentos (lista com
+    caixas de marcar). Falta: incluir o Hugo como membro do 42 por outro caminho (outro administrador do
+    Agiliza ou o desenvolvedor do app) ou o Guilherme criar os tipos, que é membro de "Cibersegurança".
+    Também aberto: o setor 33 criado errado (líder Hugo Carvalho) está sem segmentos, sem tipos e sem
+    solicitações visíveis ao Hugo, mas o cadastro de membro do Guilherme aponta para um "Cibersegurança"
+    que não dá para saber se é o 33 ou o 42 (os dois têm o mesmo nome); não foi apagado. Ver [11 §Governança](11-migracao-nuvem.md#governança-de-acesso-pedidos-pelo-agiliza-24122026).
 12. **MCP do DW: o que falta (24/12/2026, ver [11 §MCP](11-migracao-nuvem.md#mcp-do-meka-dw-e-governança-de-acesso-24122026)).**
     a) O Hugo conecta o `dw` em Minhas conexões do gateway e aceita o consentimento; depois disso,
     `sistema_atualizar_ferramentas` e a conferência de que as leituras saíram como leitura. b) Só então o
