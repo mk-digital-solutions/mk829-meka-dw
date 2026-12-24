@@ -108,7 +108,7 @@ Tudo em `/data/apps/meka-dw/` (cópia de [`nuvem/`](../nuvem) do repositório; s
 | `borda-nginx` | borda única na 443: roteador ALPN copiado da shaman, TLS do Let's Encrypt (acme.sh TLS-ALPN-01 na 10443), login Google (oauth2-proxy, lista `emails-autorizados`); o Airflow entra com o mesmo login (`AUTH_REMOTE_USER` pelo `X-Auth-Request-Email` que o nginx sobrescreve) e não publica porta própria | `nuvem/borda/` |
 | `dw-db` | PostgreSQL 16, usuário `admin`, database `postgres` (mesmo do on-prem); 47832 com TLS só para o Power BI (abaixo); papel `dw_leitura` | `nuvem/dw/` |
 | Airflow 3.1.5 | LocalExecutor, imagem `meka-dw-airflow:3.1.5` (Cosmos + dbt), em `https://dw.mekatronik.com.br/airflow/` | `nuvem/airflow/` |
-| Claude-byte | extratores Python no lugar do Airbyte (Sheets, MySQL do Flowup, OData do Agiliza), DAGs `claudebyte_*` | `nuvem/claudebyte/` |
+| Claude-byte | extratores Python no lugar do Airbyte (Sheets, MySQL do Flowup, OData do Agiliza e fontes genéricas), DAGs `claudebyte_*`; tela de cadastro em `https://dw.mekatronik.com.br/claudebyte/` (serviço `claudebyte`) | `nuvem/claudebyte/` |
 | Claude-Metadata | catálogo em YAML (24 tabelas gold, 359 colunas, convertido das `om_docs_*`), `COMMENT ON` a cada ciclo e página em `https://dw.mekatronik.com.br/catalogo/` | `nuvem/catalogo/` |
 | ícones | Meka + mascote, um para cada ferramenta | `nuvem/icones/` |
 
@@ -117,6 +117,54 @@ transliteração), colunas `_airbyte_*`, tudo varchar nas planilhas. A diferenç
 é preservada (TRUNCATE + COPY numa transação), então a ordem das colunas não muda e o leitor nunca a vê vazia.
 O mapa completo de fontes, tipos e armadilhas está em
 [`migracao-cloud/mapa-fontes-e-modelos.md`](../migracao-cloud/mapa-fontes-e-modelos.md).
+
+### Claude-byte: fontes genéricas, presets e a tela de cadastro (24/12/2026)
+
+**Qualquer fonte, sem mexer no que já roda.** O `fontes.yaml` ganhou a seção `fontes:` (tipos `mysql`,
+`odata`, `api_json`, `csv_url`), extraída pela DAG `claudebyte_fontes` no :10, cada fonte só na hora
+múltipla do seu `a_cada_horas`. As seções `sheets`, `flowup` e `odata` não mudaram: as 435 tabelas ativas
+que a camada nova calcula a partir do `fontes.yaml` batem, uma a uma, com as que existem no DW (conferido
+em 24/12). Segredo de fonte genérica só por variável `CLAUDEBYTE_SEGREDO_<NOME>` no arquivo
+`segredos/claudebyte-fontes.env` da tauren (opcional, entra nos containers do Airflow e no `claudebyte`);
+depois de acrescentar uma, `docker compose up -d` em `airflow/` recria os containers. O valor nunca passa
+pela tela nem pelo yaml.
+
+**Presets** ([`nuvem/claudebyte/presets.yaml`](../nuvem/claudebyte/presets.yaml)): cronograma, alocação
+individual (BANCO_BI), planilha avulsa, tabelas de MySQL, entidade OData, API JSON e CSV por URL. O preset
+trava o que tem regra: no cronograma, o código MK vira sozinho o nome `mkXXX` e o prefixo `mkXXX_` minúsculo,
+o schema é `raw_cronogramas` e as abas são as três do modelo; na alocação, "Maria Souza" vira
+`maria_souza_BANCO_BI` em `public`. Destino livre só em `public` ou `raw_*` (camadas do dbt ficam fora).
+Os 95 de `public` são 92 BANCO_BI e três planilhas únicas (colaboradores, desejado, PA), cobertas pela
+planilha avulsa.
+
+**Camada de serviço** ([`claudebyte/servico.py`](../nuvem/claudebyte/claudebyte/servico.py)): `listar_presets`,
+`listar_fontes`, `validar_fonte`, `cadastrar_fonte`, `desativar_fonte`, `reativar_fonte`, `rodar_fonte`,
+`ver_resultado`, `remover_fonte` e `ver_auditoria`, com os nomes das ferramentas MCP `dw__claudebyte_*`. Toda
+escrita exige o e-mail de quem faz e grava em `claudebyte.auditoria` (schema que o `dw_leitura` não enxerga).
+A escrita no `fontes.yaml` é textual (o arquivo de 7 mil linhas não é reformatado), com trava, backup em
+`claudebyte/.backups/` (últimos 100), releitura e conferência de que só a entrada mudou. `remover_fonte` só
+vale para fonte cadastrada pela tela ou pelo MCP; as que vieram do Airbyte se desativam.
+
+**A tela** (`/claudebyte/`, atrás do login Google, `X-Auth-Request-Email` da borda) confere antes de gravar:
+acesso da conta de serviço (sem acesso, X vermelho com o e-mail para copiar, botão para abrir a planilha, os
+cinco passos do compartilhamento e reconferência a cada 5 s até virar verde), abas (nome parecido pede
+"renomeie X para Y"), código e planilha já cadastrados, tabela de destino de outra fonte, MK duplicado na
+própria aba BANCO e em qualquer outro cronograma (lido das `raw_cronogramas.*_00___BANCO`, ver
+[06](06-consumo-power-bi-e-sheets.md)), título da planilha com outro código, colunas fora do padrão e datas
+fora de DD/MM/AAAA com a célula. Bloqueio impede gravar; aviso pede uma caixa de "li e quero seguir".
+"Cadastrar e trazer agora" grava e extrai na hora; o dbt pega no próximo `pipeline_transformacao` (:30),
+porque `dbt_cronogramas_stg` e `fct_banco_bi` descobrem as tabelas pelo nome. Desde 24/12 o `fontes.yaml`
+vivo é o da tauren: o do repositório pode ficar para trás nas fontes cadastradas pela tela.
+
+**Como foi feita** (procedimentos do Meka Gateway): `app-construir-com-testes`, com um ponto de teste só, a API
+da tela, e simulação só do Google, do DW e da extração (21 testes em
+[`claudebyte/testes/test_tela.py`](../nuvem/claudebyte/testes/test_tela.py), `python -m unittest discover -s
+testes` dentro da imagem do Airflow); `meka-design-system` (cores, raio até 8 px, sem sombra nem gradiente),
+com a fonte Mulish por decisão do Hugo em vez da Syne; `verificar-pagina-web` nas larguras 390, 768, 1024 e
+1440 px, sem rolagem lateral e sem fonte abaixo de 12 px (o kit de portões do procedimento não foi
+instalado no repositório). Teste de ponta a ponta em 24/12 com planilhas de teste no Drive do Hugo (já na
+lixeira): sem acesso, compartilhamento detectado sozinho, abas faltando, MK duplicado contra o mk926, código
+já cadastrado, cadastro, desativar, rodar, reativar e remover; o `fontes.yaml` voltou ao md5 de antes.
 
 ### Bancos da tauren
 

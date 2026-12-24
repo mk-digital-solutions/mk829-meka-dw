@@ -143,3 +143,8 @@ ambiente, `env_var()`) e **rotacionar** o token, que não expira.
 9. **Virada.** O clone está restaurado e validado ([11 §Validação](11-migracao-nuvem.md#validação-do-clone-23122026));
    a virada segue o [roteiro](11-migracao-nuvem.md#virada-roteiro) e depende de alguém com acesso à VM
    on-prem para os passos 1 e 4, e do item 5.
+10. **Claude-byte: `fontes.yaml` vivo na tauren (24/12/2026).** Com a tela de cadastro, a fonte nova entra
+    no `fontes.yaml` da tauren e não no repositório. Falta decidir se uma rotina traz o arquivo de volta ao
+    git (commit automático na `dev-hugo`) ou se a tauren fica declarada como fonte de verdade da lista.
+    Também a registrar: as duas fontes Mulish (`nuvem/borda/site/fontes/*.woff2`, 15 KB cada) entraram no
+    repositório como binário, sem exceção registrada nas decisões do projeto.
