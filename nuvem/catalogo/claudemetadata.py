@@ -125,15 +125,17 @@ def gerar_pagina(cat, inv, saida: Path) -> None:
 
 
 def conceder_leitura(conn) -> None:
-    """O papel dw_leitura (Power BI, Planilha de Gestão) lê todo schema, inclusive os que o dbt criar
-    depois; as tabelas novas já vêm pelo ALTER DEFAULT PRIVILEGES. Sem o papel, não faz nada."""
+    """O papel dw_leitura (Power BI, Planilha de Gestão, MCP) lê todo schema, inclusive os que o dbt criar
+    depois; as tabelas novas já vêm pelo ALTER DEFAULT PRIVILEGES. Ficam de fora o controle do Claude-byte
+    (claudebyte), a governança de acesso e o OAuth do MCP (governanca) e os schemas de teste das propostas dbt
+    (prop_<id>). Sem o papel, não faz nada."""
     with conn.cursor() as cur:
         cur.execute("select 1 from pg_roles where rolname = 'dw_leitura'")
         if not cur.fetchone():
             return
         cur.execute(
             """do $$ declare s text; begin
-                 for s in select nspname from pg_namespace where nspname !~ '^(pg_|information_schema|claudebyte)' loop
+                 for s in select nspname from pg_namespace where nspname !~ '^(pg_|information_schema|claudebyte|governanca$|prop_[0-9]+$)' loop
                    execute format('grant usage on schema %I to dw_leitura', s);
                    execute format('grant select on all tables in schema %I to dw_leitura', s);
                  end loop; end $$"""
