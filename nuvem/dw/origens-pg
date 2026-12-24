@@ -1,2 +1,2 @@
-# Origens liberadas na 5432 do dw-db (firewall-pg.sh). Vazio = fechado.
-# Na virada: o IP de saída da máquina do gateway do Power BI (kb/11 §Virada).
+# Origens isentas do limite de conexões novas por IP na 47832 (firewall-pg.sh), um CIDR por linha.
+# Vazio = todos sob o limite, que é o normal.

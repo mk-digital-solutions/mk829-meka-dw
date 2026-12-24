@@ -1,9 +1,10 @@
 # Banco do Meka DW na nuvem: PostgreSQL 16, restaurado do pg_dump -Fc do on-prem (kb/11).
 # Mesmo nome de database (postgres) e de usuario (admin) do on-prem, para o dbt e o Power BI nao mudarem.
-# Airflow e borda falam pela datahub-net. A 5432 sai só em IPv4 e só para o Power BI: exceção à porta
-# única 443 (o conector do Power BI abre com o SSLRequest do Postgres, sem SNI para o nginx rotear).
-# Fica fechada pela DOCKER-USER (firewall-pg.sh, lista origens-pg) e pela lista de segurança da OCI;
-# de fora só entra o dw_leitura, com TLS (pg_hba.conf).
+# Airflow e borda falam pela datahub-net. O banco sai na 47832 (IPv4) só para o Power BI, que conecta
+# direto, sem gateway: exceção à porta única 443 (o conector do Power BI abre com o SSLRequest do
+# Postgres, sem SNI para o nginx rotear). Porta alta para fugir das varreduras da 5432; aberta a
+# qualquer origem, com limite de conexões novas por IP na DOCKER-USER (firewall-pg.sh). De fora só
+# entra o dw_leitura, com TLS, no database postgres e só lendo (pg_hba.conf).
 name: dw
 
 services:
@@ -46,7 +47,7 @@ services:
       - -c
       - log_connections=on
     ports:
-      - "0.0.0.0:5432:5432"
+      - "0.0.0.0:47832:5432"
     volumes:
       - dw-db-data:/var/lib/postgresql/data
       - ./init:/docker-entrypoint-initdb.d:ro

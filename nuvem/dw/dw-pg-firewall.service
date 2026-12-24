@@ -1,5 +1,5 @@
 [Unit]
-Description=Filtro de origem da 5432 do dw-db (Meka DW)
+Description=Filtro da porta 47832 do dw-db (Meka DW)
 After=docker.service
 Requires=docker.service
 
