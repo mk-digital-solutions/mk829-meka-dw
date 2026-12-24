@@ -155,3 +155,18 @@ ambiente, `env_var()`) e **rotacionar** o token, que não expira.
     responsável. Falta o Hugo decidir entre criar um segmento no setor 33 (com ele como responsável) ou
     pendurar os 4 tipos no Industrial DevOps (29). Atenção: o líder do setor entra como responsável em
     toda solicitação dele, então no setor 33 o Hugo Carvalho também receberia. Ver [11 §Governança](11-migracao-nuvem.md#governança-de-acesso-pedidos-pelo-agiliza-24122026).
+12. **MCP do DW: o que falta (24/12/2026, ver [11 §MCP](11-migracao-nuvem.md#mcp-do-meka-dw-e-governança-de-acesso-24122026)).**
+    a) O Hugo conecta o `dw` em Minhas conexões do gateway e aceita o consentimento; depois disso,
+    `sistema_atualizar_ferramentas` e a conferência de que as leituras saíram como leitura. b) Só então o
+    grupo "DW — gestão" recebe as escritas dele uma a uma (`claudebyte_cadastrar_fonte`,
+    `claudebyte_rodar_fonte`, `dbt_propor_modelo`, `dbt_aprovar_proposta`, `dbt_recusar_proposta`), porque o
+    gateway só concede ferramenta que já está no catálogo. c) Mônica Bezerra e Maria Vitória Lima têm papel
+    no DW mas não têm conta no gateway: entram nos grupos depois do primeiro login. d) Limite de chamadas
+    por minuto do sistema `dw` no gateway: só pela tela Conexões (o servidor já limita 120 por minuto por
+    pessoa). e) A Vanessa decide em 28/12/2026 se a gestão continua com validação, com validador interno
+    (`validador_gestao`) ou liberada: muda com `admin_configurar_validacao`, sem código. f) Modelos que
+    entram por contribuição ficam no projeto dbt da tauren, não no git: `governanca.dbt_propostas` com
+    `estado = 'aplicada'` e `no_git = false` é a lista do que falta trazer ao repositório. g) Os nomes da
+    cybersegurança, quando o segmento crescer, entram com papel `elevado` e equipe `ciberseguranca`.
+    h) `segredos/.env` da tauren tem uma linha solta (a 18, um "l") que dá "command not found" quando o
+    arquivo é lido pelo shell; o compose ignora, mas convém apagar.

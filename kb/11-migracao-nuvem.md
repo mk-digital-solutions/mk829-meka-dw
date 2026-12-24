@@ -310,6 +310,96 @@ sistema (inclusive o `dw`), o agente não contorna, explica a recusa e propõe a
 Agiliza, preenchida com sistema, ferramenta recusada, o que a pessoa queria e por quê, e só abre com o ok
 dela. Enquanto os tipos de Cibersegurança não existem, o procedimento manda usar o pedido genérico ao setor.
 
+## MCP do Meka DW e governança de acesso (24/12/2026)
+
+O DW tem um servidor MCP próprio (`nuvem/mcp`, serviço `mcp` do compose do Airflow, imagem
+`meka-dw-airflow:3.1.5`, uvicorn na 8090, sem porta publicada), ligado ao Meka Gateway como o sistema
+**`dw`** (oauth_broker, escopo `dw`, restrito a grupos). O cliente vê `meka-gateway__dw__<ferramenta>`;
+os nomes seguem `<area>_<verbo>[_objeto]`, padrão aprovado pelo Hugo em 24/12/2026.
+
+**Endereços** (borda, `nuvem/borda/nginx/conf.d/10-dw.conf`): `/mcp`, `/oauth/register`, `/oauth/token` e
+`/.well-known/oauth-*` passam sem o login da borda, com os cabeçalhos de identidade zerados; só
+`/oauth/authorize` fica atrás do login Google (o mesmo cliente do oauth2-proxy, sem mudança no Google
+Console) e leva `X-Auth-Request-Email` mais `X-Borda-Segredo`, que o MCP compara em tempo constante. O
+segredo fica em `segredos/nginx-mcp.conf` e `segredos/mcp.env` (com `MCP_SECRET` e
+`DW_PROPOSTA_PASSWORD`), ambos 600, fora do git. OAuth conforme o procedimento
+`app-google-login-mcp-gateway`: DCR só com o callback do gateway, PKCE S256, código de 5 min de uso único,
+access de 1 h, refresh de 90 dias com rotação e reuso que derruba a concessão inteira, tokens guardados
+por hash em `governanca.oauth_*`.
+
+**Fonte de verdade do acesso: `governanca.papeis`** (schema `governanca` no DW, fora do `dw_leitura`).
+Desenho do Hugo, 24/12/2026, com os ajustes das 20:34 e 20:43:
+
+| papel | pode | Airflow | quem (semente) |
+|---|---|---|---|
+| `admin` | tudo, inclusive `admin_conceder`, `admin_revogar`, a regra de validação e as equipes | Admin | Hugo Fonsêca, Dênis Leite, Wollace Dantas, Vanessa Barbalho, Guilherme Henrique |
+| `elevado` | toda leitura e escrita menos gerir papéis | Admin | Rafael Rocha, Ewerton Santos, Igor Cabral, José Almeida, Maria Vitória Lima |
+| `gestao` | leituras, cadastrar e rodar fontes do Claude-byte, propor modelos dbt | Viewer | Mônica Bezerra, Albert Gomes, Gideon Neto |
+| `leitor` | só leituras | Viewer | ninguém hoje |
+
+Equipes são rótulo, não poder: `dataops` e `ciberseguranca` (Hugo e Dênis nas duas, Guilherme em
+cibersegurança, Wollace e os elevados em dataops). O Dênis tem sempre o mesmo acesso do Hugo, mas não entra
+em fluxo de aprovação nem de aviso (o MCP não notifica ninguém e não tem aprovador designado por nome).
+
+O MCP sincroniza a tabela, de forma idempotente, a cada mudança e a cada 5 min: a lista do oauth2-proxy
+(`/data/apps/meka-dw/acesso/emails-autorizados`, troca atômica; o oauth2-proxy relê sozinho, conferido no
+log) e os papéis do Airflow (tabelas `ab_user*` do banco de metadados, porque a API FAB de usuários devolve
+401; quem perde o papel é desativado). O `webserver_config.py` também lê o papel a cada login e recusa
+quem não tem. A semente (`nuvem/mcp/semente-emails`) só vale com a tabela vazia. A última conta admin não
+sai nem é rebaixada. Histórico em `governanca.historico_papeis` e toda chamada em `governanca.auditoria`
+(as duas só aceitam inclusão).
+
+**Ferramentas (38: 21 de leitura, 17 de escrita).** Leitura (todos os papéis, salvo indicação): `painel_ver_saude`,
+`airflow_listar_dags`, `airflow_ver_dag`, `airflow_listar_execucoes`, `airflow_ver_execucao`,
+`airflow_ver_log`, `catalogo_buscar_tabela`, `catalogo_ver_tabela`, `catalogo_ver_linhagem`,
+`banco_consultar_sql` (como `dw_leitura`, transação só leitura, 30 s, até 500 linhas),
+`claudebyte_listar_presets`, `claudebyte_listar_fontes`, `claudebyte_ver_resultado`,
+`claudebyte_validar_fonte` (gestao ou mais), `claudebyte_ver_auditoria` (elevado ou mais),
+`dbt_listar_modelos`, `dbt_listar_propostas`, `dbt_ver_proposta`, `admin_listar`, `admin_ver_historico`,
+`admin_ver_auditoria` (as três admin_ de elevado ou mais). Escrita: `airflow_disparar_dag`,
+`airflow_pausar_dag`, `airflow_retomar_dag`, `airflow_reexecutar_falhas`, `claudebyte_desativar_fonte`,
+`claudebyte_reativar_fonte` (elevado ou mais); `claudebyte_cadastrar_fonte`, `claudebyte_rodar_fonte`,
+`dbt_propor_modelo`, `dbt_aprovar_proposta`, `dbt_recusar_proposta` (gestao ou mais, a aprovação conforme a
+regra); `claudebyte_remover_fonte` (admin, destrutiva), `admin_conceder`, `admin_revogar` (destrutiva),
+`admin_definir_equipes`, `admin_configurar_validacao`, `admin_marcar_validador` (admin). Toda escrita de
+papel e toda destrutiva exige `confirm = true`. Toda resposta com dado de terceiros vem marcada como
+conteúdo não confiável. Limites: 120 chamadas por minuto por pessoa, 30 escritas a cada 10 min, 20
+consultas SQL por minuto. Recusa por falta de papel volta com `isError` e manda pedir no Agiliza (setor
+Cibersegurança, tipo de concessão de papel no Meka DW), com o agente propondo abrir a solicitação só com o
+OK da pessoa. `agiliza_numero` (opcional) fica gravado em `admin_conceder`, `claudebyte_cadastrar_fonte` e
+`dbt_propor_modelo` (tabela `governanca.agiliza_vinculos`) e aparece nas listagens; o servidor do DW
+nunca chama o Agiliza.
+
+**Contribuição de modelos dbt.** A proposta traz camada (stg, int, mart), domínio (schema
+`<camada>_<dominio>`), nome com prefixo `fct_`/`dim_`/`stg_`/`int_`, um SELECT (Jinja só
+`{{ source() }}` e `{{ ref('contrib_…') }}`; tabelas antigas se leem pelo nome completo) e a
+documentação. O MCP constrói numa cópia do projeto, no schema `prop_<id>`, com o papel `dw_proposta` (lê o
+que o `dw_leitura` lê e só cria o próprio schema). Regra em `governanca.validacao`, trocável sem código por
+`admin_configurar_validacao`: até a decisão da Vanessa, `gestao` exige validação de admin ou elevado (o
+autor nunca aprova a própria); `admin` e `elevado` entram direto se o teste passa. Há também o atributo
+`validador_gestao` (`admin_marcar_validador`). Aprovada, a proposta vai para
+`dags/dbt/meka-dw/models/contrib/` na tauren e a DAG `dbt_contribuicoes` (fim do `pipeline_transformacao`,
+antes do catálogo) a constrói; o MCP dispara essa DAG na hora.
+
+**No gateway (24/12/2026, autorizado pelo Hugo às 20:25):** sistema `dw` criado e descoberto (cliente
+registrado), e cinco grupos, todos com a leitura do `dw`: "DW — admin" (escrita completa; Hugo, Dênis,
+Wollace, Vanessa, Guilherme), "DW — elevado" (escrita completa; Rafael Rocha, Ewerton, Igor, José
+Almeida), "DW — cybersegurança" (escrita completa; Hugo, Guilherme, Dênis), "DW — gestão" (só leitura por
+enquanto; Albert, Gideon) e "DW — leitura" (vazio). O DW confere o papel de novo em toda chamada, então a
+escrita completa do elevado não alcança as ferramentas de admin.
+
+**Testes** (`nuvem/mcp/testes`, rodam no container): `test_governanca` (13 casos num banco descartável
+`mcp_teste`: última conta admin, só admin gere papéis, semente, auditoria só inclusão, validação, equipes,
+anotações e matriz de permissão, checagens de SQL) e `test_ponta_a_ponta` (11 casos contra o servidor de
+verdade: OAuth inteiro, tools/list, todas as leituras, recusa de SQL de escrita, recusa com orientação do
+Agiliza, `confirm`, conceder, entrar no Airflow, subir a elevado, revogar e conferir que a lista e o
+Airflow voltaram ao estado inicial, refresh com rotação e reuso, e uma proposta dbt de gestão testada,
+recusada e apagada). Todos passaram em 24/12/2026.
+
+```bash
+docker exec -w /opt/mcp airflow-mcp-1 python -m unittest testes.test_governanca testes.test_ponta_a_ponta -v
+```
+
 ## Pendências da migração
 
 Estão no [10 §E](10-pendencias.md), junto com as demais.

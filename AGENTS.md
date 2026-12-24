@@ -40,6 +40,7 @@
 | **De onde veio cada afirmação, o que há na pasta** | [kb/09](kb/09-indice-fontes.md) | nenhum |
 | **O que está aberto, o que diverge** | [kb/10](kb/10-pendencias.md) | nenhum |
 | **Migração para a nuvem, Mekaverso, proxy, stack sem Airbyte/OpenMetadata** | [kb/11](kb/11-migracao-nuvem.md) | [`migracao-cloud/01-pedido-proxy-mekaverso.md`](migracao-cloud/01-pedido-proxy-mekaverso.md) · [kb/07 §Backup](kb/07-operacao-e-manutencao.md#backup-completo-base-para-migrar-de-servidor) · skill `padrao-da-casa` (seção 13) |
+| **MCP do DW no Meka Gateway, papéis (admin, elevado, gestao, leitor), dar ou tirar acesso, proposta dbt** | [kb/11 §MCP](kb/11-migracao-nuvem.md#mcp-do-meka-dw-e-governança-de-acesso-24122026) | [kb/10 §E12](kb/10-pendencias.md) · `nuvem/mcp/` |
 | **Quanto o MK829 custou, horas, quem tocou, linha do tempo do projeto** | [kb/12](kb/12-projeto-mk829-historia-e-custo.md) | skill `flowup` (fonte de verdade de horas) · [kb/10 §D1](kb/10-pendencias.md) |
 | **Pendência contábil do Wollace / reclassificar custo** | [kb/10 §D2](kb/10-pendencias.md) | skills `meka-strategy` e `flowup` |
 | **Usar o Meka DW como case, deck ou peça** | [kb/12 §ativos](kb/12-projeto-mk829-historia-e-custo.md) | [kb/10 §D4](kb/10-pendencias.md) · skill `meka-brand` |
