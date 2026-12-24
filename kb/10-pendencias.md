@@ -128,10 +128,10 @@ ambiente, `env_var()`) e **rotacionar** o token, que não expira.
 3. **MMGP e VoE são módulos do Mekaverso.** Perguntado ao Mekaverso (P5 do pedido) qual o jeito certo de
    o DW ler dados de lá na nuvem.
 4. **ARM ou x86 na VM do DW.** Fechada em 23/12/2026: A1 ARM, ver [11 §tauren](11-migracao-nuvem.md#a-vm-da-nuvem-tauren-23122026).
-5. **Caminho do Power BI.** Montado em 23/12/2026 (5432 com TLS, só `dw_leitura`, origem filtrada, ver
-   [11 §Power BI](11-migracao-nuvem.md#power-bi-na-nuvem)). Falta o Wollace dizer em que máquina roda o
-   gateway (o IP de saída que entra em `origens-pg` e na lista da OCI) e confirmar que o conector aceita o
-   TLS obrigatório com o certificado Let's Encrypt.
+5. **Caminho do Power BI.** Sem gateway desde 24/12/2026: o serviço conecta direto na 47832 (TLS, só
+   `dw_leitura`, limite por IP, ver [11 §Power BI](11-migracao-nuvem.md#power-bi-na-nuvem)). Falta
+   confirmar, no primeiro refresh, que o conector de nuvem do Power BI aceita o TLS obrigatório com o
+   certificado Let's Encrypt.
 6. **Código de produção fora do git** ([0.2](#02-código-de-produção-fora-do-git)): sem ele no repositório,
    a VM nova não sobe o pipeline. É pré-requisito da migração.
 7. **Retorno do Mekaverso.** Aguardando o `meka-dw-proxy-retorno.md` (CSR, IP de saída, respostas P1 a P7).

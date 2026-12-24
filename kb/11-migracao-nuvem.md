@@ -47,7 +47,7 @@ Portal do Cliente). Roda numa VM **Ampere A1 (ARM)** na OCI, operada pelo Tarcí
 | Transformação | Airflow 3.1.5 (Celery) + Cosmos + dbt | Airflow com **LocalExecutor** (padrão da casa, seção 11) + Cosmos + dbt |
 | Catálogo | OpenMetadata 1.11.5 + Elasticsearch | **catálogo leve** (abaixo) |
 | Borda | Caddy do portal, sem SSO | nginx na 443 com mTLS, atrás do proxy do Mekaverso |
-| Power BI | `192.168.0.157:5432` / Tailscale | Postgres com TLS, IP de saída do gateway do Power BI liberado, role só leitura (exceção declarada ao "tudo pela 443") |
+| Power BI | `192.168.0.157:5432` / Tailscale | `dw.mekatronik.com.br:47832` direto do serviço do Power BI, sem gateway; Postgres com TLS, role só leitura, limite de conexões por IP (exceção declarada ao "tudo pela 443") |
 
 ### Ingestão sem Airbyte ("claudebyte")
 
@@ -106,7 +106,7 @@ Tudo em `/data/apps/meka-dw/` (cópia de [`nuvem/`](../nuvem) do repositório; s
 | peça | o que é | onde |
 |---|---|---|
 | `borda-nginx` | borda única na 443: roteador ALPN copiado da shaman, TLS do Let's Encrypt (acme.sh TLS-ALPN-01 na 10443), login Google (oauth2-proxy, lista `emails-autorizados`); o Airflow entra com o mesmo login (`AUTH_REMOTE_USER` pelo `X-Auth-Request-Email` que o nginx sobrescreve) e não publica porta própria | `nuvem/borda/` |
-| `dw-db` | PostgreSQL 16, usuário `admin`, database `postgres` (mesmo do on-prem); 5432 com TLS só para o Power BI (abaixo); papel `dw_leitura` | `nuvem/dw/` |
+| `dw-db` | PostgreSQL 16, usuário `admin`, database `postgres` (mesmo do on-prem); 47832 com TLS só para o Power BI (abaixo); papel `dw_leitura` | `nuvem/dw/` |
 | Airflow 3.1.5 | LocalExecutor, imagem `meka-dw-airflow:3.1.5` (Cosmos + dbt), em `https://dw.mekatronik.com.br/airflow/` | `nuvem/airflow/` |
 | Claude-byte | extratores Python no lugar do Airbyte (Sheets, MySQL do Flowup, OData do Agiliza), DAGs `claudebyte_*` | `nuvem/claudebyte/` |
 | Claude-Metadata | catálogo em YAML (24 tabelas gold, 359 colunas, convertido das `om_docs_*`), `COMMENT ON` a cada ciclo e página em `https://dw.mekatronik.com.br/catalogo/` | `nuvem/catalogo/` |
@@ -182,21 +182,27 @@ O conector do Power BI (Npgsql) abre com o `SSLRequest` do protocolo Postgres an
 nginx não consegue rotear o banco pela 443 por SNI, como pede o padrão da casa. A exceção, declarada no
 `nuvem/dw/compose.yaml`:
 
-- a 5432 sai só em IPv4, com TLS (o mesmo certificado Let's Encrypt da borda, copiado por
+- o banco sai na **47832** do host (5432 dentro do container), só em IPv4, com TLS (o mesmo certificado Let's Encrypt da borda, copiado por
   `nuvem/dw/certificado-pg.sh`, que o acme.sh chama na renovação);
 - `nuvem/dw/pg_hba.conf`: de fora só entra o `dw_leitura`, com TLS e senha; o gateway da `datahub-net`
   (por onde o docker-proxy entrega conexão sem a origem real) é recusado; o `admin` só de dentro da rede;
 - `dw_leitura`: `SELECT` em todos os schemas menos `claudebyte`, transação só leitura, até 20 conexões; o
   Claude-Metadata reconcede o acesso a cada ciclo para os schemas que o dbt criar; senha em
   `segredos/.env` (`DW_LEITURA_PASSWORD`);
-- a origem é filtrada duas vezes: na cadeia `DW-PG` da `DOCKER-USER` (`nuvem/dw/firewall-pg.sh`, lista
-  `origens-pg`, unidade `dw-pg-firewall.service`; lista vazia = porta fechada) e na lista de segurança da
-  OCI, que só abre a 5432 na virada.
+- a porta fica aberta a qualquer origem, com limite de conexões novas por IP (30 por minuto, rajada de
+  60) na cadeia `DW-PG` da `DOCKER-USER` (`nuvem/dw/firewall-pg.sh`, unidade `dw-pg-firewall.service`;
+  `origens-pg` lista origens isentas do limite, vazia por padrão). Com a senha de 31 caracteres do
+  `dw_leitura`, força bruta é inviável.
 
-O gateway do Power BI roda no Windows que hospeda a VM do meka-dw, no escritório (Wollace, 23/12/2026), e
-sai pela internet de lá; pela VM, o IP de saída visto no recon foi 45.224.115.50 (inferência: o host sai
-pelo mesmo link). O Guilherme passou 192.168.0.172, que é o IP da rede interna; o IP público se confere no
-escritório, abrindo `ifconfig.me` nessa máquina (o Wollace não alcança a máquina de casa, 23/12/2026). Testado em 23/12/2026: `dw_leitura` com `verify-full` passa
+**Sem gateway (decisão do Hugo, 24/12/2026).** Com o banco na internet, o serviço do Power BI conecta
+direto, e o gateway on-prem (que roda no Windows que hospeda a VM do meka-dw, no escritório) sai da cadeia:
+se essa máquina for desligada, o refresh não para junto. Os IPs da Microsoft mudam, por isso a porta não
+filtra origem; a porta alta (no lugar da 5432) é só para fugir das varreduras automáticas, a segurança está
+no TLS, no papel só leitura e no limite por IP. Testado de fora (internet residencial) em 24/12/2026:
+`dw_leitura` com `verify-full` contra o bundle de CA do sistema passa (TLS 1.3), lê `mart_flowup.fct_tasks`
+e não escreve nem lê `claudebyte`; sem TLS, como `admin`, noutro database ou com senha errada, recusa;
+passada a rajada de 60, as conexões novas do mesmo IP caem no DROP; a 5432 não responde mais.
+Testado em 23/12/2026: `dw_leitura` com `verify-full` passa
 (TLS 1.3, certificado válido para `dw.mekatronik.com.br`), lê os marts e não escreve; sem TLS, ou como
 `admin` por fora, o banco recusa; 5432 e 8080 fechadas para a internet.
 
@@ -209,16 +215,17 @@ A nuvem já roda em paralelo com o on-prem (acima). No dia:
    qualquer coisa). Quem faz: quem tem acesso à VM on-prem (Wollace ou Rafael).
 2. **Nuvem passa a escrever.** `airflow variables set nuvem_escreve_planilha_gestao sim` no scheduler da
    tauren. No próximo :30 a `sheets_planilha_gestao` entra na cadeia.
-3. **Abrir o banco para o gateway.** Pôr o IP de saída da máquina do gateway em
-   `/data/apps/meka-dw/dw/origens-pg`, rodar `sudo /data/apps/meka-dw/dw/firewall-pg.sh` e criar a regra de
-   entrada TCP 5432 só desse IP na lista de segurança da subnet na console da OCI.
-4. **Trocar a fonte no Power BI.** No gateway e nos conjuntos de dados: servidor `dw.mekatronik.com.br:5432`,
-   banco `postgres`, usuário `dw_leitura`, criptografia ligada. Atualizar um conjunto à mão e conferir.
+3. **Banco aberto ao Power BI.** Já feito em 24/12/2026: 47832 publicada, limite por IP e regra de
+   entrada TCP 47832 de 0.0.0.0/0 na lista de segurança da subnet na OCI.
+4. **Trocar a fonte no Power BI.** Nos conjuntos de dados (Configurações > Credenciais da fonte, como
+   conexão de nuvem, sem gateway): servidor `dw.mekatronik.com.br:47832`, banco `postgres`, usuário
+   `dw_leitura`, criptografia ligada. No Desktop, o mesmo `servidor:porta` no campo Servidor. Atualizar um
+   conjunto à mão e conferir.
 5. **Conferir.** Painel em `https://dw.mekatronik.com.br/painel/` (cargas e falhas), refresh agendado das
    07, 10, 13, 16 e 19h, e a Planilha de Gestão no ciclo seguinte.
 
 **Volta atrás:** Variable em `nao` na nuvem, despausar o `pipeline_transformacao` e o Airbyte on-prem e
-devolver a fonte do Power BI para `192.168.0.157`. Nada no on-prem é apagado na virada.
+devolver a fonte do Power BI para `192.168.0.157` pelo gateway on-prem (que não é desinstalado). Nada no on-prem é apagado na virada.
 
 ## Pendências da migração
 
