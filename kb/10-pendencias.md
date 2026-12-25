@@ -175,7 +175,14 @@ ambiente, `env_var()`) e **rotacionar** o token, que não expira.
     b) Consumo direto dos `mart_*` pelo Power BI (kb/06) entra como nó inferido; trocar pela lista real de
     tabelas quando houver dump novo do Power BI apontando para a tauren.
     c) sqlglot vem de `_vendor` até a imagem `meka-dw-airflow` ser reconstruída.
-    d) A assinatura de `catalogo_ver_linhagem` mudou (`coluna`, `direcao`): falta rodar
-    `sistema_atualizar_ferramentas dw` no Meka Gateway para o catálogo do gateway pegar os parâmetros novos.
+    d) Feito em 24/12/2026 22:42: `sistema_atualizar_ferramentas dw` rodado (38 ferramentas), e
+    `catalogo_ver_linhagem` responde pelo gateway com o comportamento novo.
     e) Abas sem a lista `colunas` no `fontes.yaml` ligam cabeçalho a coluna por inferência; acrescentar a
     lista no cadastro (tela do Claude-byte) torna a ligação exata.
+14. **Power BI pelo service principal: falta permissão para ler o modelo (24/12/2026, ver
+    [11 §modelo semântico](11-migracao-nuvem.md#leitura-do-modelo-semântico-do-power-bi-pela-tauren-24122026)).**
+    O `meka-dw-powerbi` é Leitor no MEKATRONIK e no Financeiro e autentica pelo certificado do OCI Vault,
+    mas `executeQueries` (INFO.VIEW, base do hash do modelo e das medidas) pede **Build** nos datasets, e o
+    `Export` do PBIX (páginas e visuais) deu 401 com Leitor. Decisão do Hugo: Build nos três datasets [APP]
+    (só leitura) e, para páginas e visuais, Contribuidor no workspace ou a API de admin (scanner) com as
+    opções de admin liberadas só para o grupo `sg-meka-dw-powerbi-api`.
