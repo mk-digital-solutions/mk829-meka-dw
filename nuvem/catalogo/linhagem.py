@@ -394,7 +394,10 @@ def _consumidores(g: _Grafo, cons: dict) -> None:
                     g.col(de, c, cid, inv_manual[c], "direta", True)
                 else:
                     g.col(de, c, cid, c, "direta", False)
+    cobertos = set(cons.get("_powerbi_cobertos") or [])
     for p in cons.get("powerbi") or []:
+        if p["dataset"] in cobertos:   # o scanner já trouxe este conjunto de dados, com a origem de verdade
+            continue
         cid = f"consumidor:powerbi/{p['dataset']}/{p['tabela']}"
         origem = "consumidor:" + p["le"] if not p["le"].startswith(("consumidor:", "fonte:")) and "/" in p["le"] else p["le"]
         g.no(cid, rotulo=f"Power BI · {p['dataset']} · {p['tabela']}", sistema="Power BI", colunas=[])
@@ -406,7 +409,7 @@ def _consumidores(g: _Grafo, cons: dict) -> None:
             if alvo:
                 g.col(origem, alvo, cid, c, "direta", exata)
     pd = cons.get("powerbi_direto") or {}
-    if pd.get("schemas"):
+    if pd.get("schemas") and not cobertos:   # inferência só enquanto o scanner não trouxe o modelo
         cid = "consumidor:powerbi_direto"
         g.no(cid, rotulo="Power BI · conexão direta (dw_leitura)", sistema="Power BI", colunas=[])
         for fqn in g.inv:
@@ -414,15 +417,107 @@ def _consumidores(g: _Grafo, cons: dict) -> None:
                 g.aresta(fqn, cid, "dw_leitura", exata=False, nota=pd.get("nota", "inferido: o schema é lido pelo Power BI"))
 
 
+def _pbi_id(ds: str, tabela: str) -> str:
+    return f"consumidor:powerbi/{ds}/{tabela}"
+
+
+def _powerbi(g: _Grafo, modelo: dict, cons: dict) -> None:
+    """Modelo semântico do Power BI lido pelo scanner (powerbi.py): tabelas, medidas com o DAX e a origem no Power Query.
+
+    Cada tabela do Power BI é um nó; as medidas e colunas calculadas entram como colunas dele, ligadas às colunas
+    que o DAX cita (transformada). A origem sai do Power Query: tabela do DW, aba da Planilha de Gestão (pelo nome
+    ou pelo gid de consumidores.yml), planilha do Claude-byte ou, fora disso, uma planilha lida direto pelo Power BI.
+    """
+    gids = {str(k): v for k, v in (cons.get("powerbi_gids") or {}).items()}
+    gestao = set(cons.get("powerbi_planilhas_gestao") or [])
+    pg = (cons.get("planilha_gestao") or {}).get("spreadsheet_id")
+    if pg:
+        gestao.add(pg)
+    fontes_sheets = {}
+    for nid, n in g.nos.items():
+        if nid.startswith("fonte:sheets:") and n.get("url"):
+            m = re.search(r"/d/([A-Za-z0-9_-]+)", n["url"])
+            if m:
+                fontes_sheets[(m.group(1), n.get("aba"))] = nid
+
+    def origem_no(o: dict, ds: dict) -> tuple[str | None, bool, str | None]:
+        if o["tipo"] == "dw":
+            alvo = o["tabela"] if o["tabela"] in g.inv else next((f for f in g.inv if f.lower() == o["tabela"].lower()), None)
+            if alvo:
+                return alvo, o.get("exata", True), o.get("nota")
+            g.avisos.append(f"Power BI {ds['nome']}: lê {o['tabela']}, que não está no banco")
+            return None, False, None
+        if o["tipo"] == "sheets":
+            aba = o.get("aba") or gids.get(str(o.get("gid") or ""))
+            if o["planilha"] in gestao and aba:
+                return f"consumidor:planilha_gestao/{aba}", o.get("exata", True), None
+            if (o["planilha"], aba) in fontes_sheets:
+                return fontes_sheets[(o["planilha"], aba)], o.get("exata", True), None
+            nid = f"fonte:sheets:{o['planilha'][:12]}/{aba or 'gid ' + str(o.get('gid') or '?')}"
+            g.no(nid, rotulo=f"Planilha {o['planilha'][:12]}… · aba {aba or o.get('gid') or '?'}", sistema="Google Sheets",
+                 url=f"https://docs.google.com/spreadsheets/d/{o['planilha']}/edit", aba=aba, colunas=[],
+                 nota="lida direto pelo Power BI, fora do Meka DW")
+            return nid, o.get("exata", True), "planilha lida direto pelo Power BI, fora do Meka DW"
+        nid = f"fonte:powerbi:{o.get('conector', 'outro')}"
+        g.no(nid, rotulo=f"Power BI · conector {o.get('conector', '?')}", sistema=o.get("conector"), colunas=[])
+        return nid, False, "fonte externa ao Meka DW"
+
+    for ds in modelo.get("datasets") or []:
+        for t in ds["tabelas"]:
+            cid = _pbi_id(ds["nome"], t["nome"])
+            g.no(cid, rotulo=f"Power BI · {ds['nome']} · {t['nome']}", sistema="Power BI", colunas=[],
+                 dataset=ds["nome"], dataset_hash=ds["hash"], medidas=t["medidas"], calculadas=t["calculadas"],
+                 relatorios=[r["nome"] for r in ds.get("relatorios", [])], oculta=t.get("oculta") or None)
+            for c in t["colunas"]:
+                if c["nome"] not in g.nos[cid]["colunas"]:
+                    g.nos[cid]["colunas"].append(c["nome"])
+            for mn in t["medidas"]:
+                if mn not in g.nos[cid]["colunas"]:
+                    g.nos[cid]["colunas"].append(mn)
+            for o in t.get("origens") or []:
+                de, exata, nota = origem_no(o, ds)
+                if not de:
+                    continue
+                g.aresta(de, cid, "Power BI (Power Query)", exata=exata, nota=nota)
+                conhecidas = g.nos[de]["colunas"]
+                por_norm = {normalizar_gestao(x): x for x in conhecidas}
+                for c in t["colunas"]:
+                    if c["nome"] in t["calculadas"]:
+                        continue
+                    alvo = c["nome"] if c["nome"] in conhecidas else por_norm.get(normalizar_gestao(c["nome"]))
+                    if alvo:
+                        g.col(de, alvo, cid, c["nome"], "direta", exata)
+        for t in ds["tabelas"]:
+            cid = _pbi_id(ds["nome"], t["nome"])
+            for nome, expr in list(t["calculadas"].items()) + list(t["medidas"].items()):
+                for tr, cr in _refs_dax(expr, t["nome"], ds):
+                    de = _pbi_id(ds["nome"], tr)
+                    if de == cid and cr == nome:
+                        continue
+                    if de != cid:
+                        g.aresta(de, cid, "Power BI (DAX)")
+                    g.col(de, cr, cid, nome, "transformada", True)
+
+
+def _refs_dax(expr, tabela, ds):
+    import powerbi   # mesmo diretório (catalogo/)
+    return powerbi.refs_dax(expr, tabela, ds)
+
+
 def montar(inventario: dict[str, list[str]], modelos: list[dict], fontes: dict, copias: list[dict],
-           consumidores: dict, gerado_em: str | None = None) -> dict:
+           consumidores: dict, gerado_em: str | None = None, powerbi_modelo: dict | None = None) -> dict:
     g = _Grafo(inventario)
     if sqlglot is None:
         g.avisos.append("sqlglot ausente: linhagem de coluna dos modelos dbt não calculada")
     _fontes_claudebyte(g, fontes or {})
     _copias(g, copias or [])
     _modelos(g, modelos or [])
-    _consumidores(g, consumidores or {})
+    cons = dict(consumidores or {})
+    if powerbi_modelo and powerbi_modelo.get("datasets"):
+        cons["_powerbi_cobertos"] = [d["nome"] for d in powerbi_modelo["datasets"]]
+    _consumidores(g, cons)
+    if powerbi_modelo and powerbi_modelo.get("datasets"):
+        _powerbi(g, powerbi_modelo, cons)
     return {"gerado_em": gerado_em, "nos": g.nos, "arestas": list(g.arestas.values()),
             "arestas_coluna": list(g.cols.values()), "avisos": g.avisos}
 

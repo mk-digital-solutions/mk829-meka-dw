@@ -8,6 +8,16 @@
 #   Pendência (kb/10): o retrato lê a planilha 1ePwNqLT..., e a DAG grava a 1sUAXt551...; até confirmar, a aresta
 #   Planilha de Gestão -> Power BI fica inferida.
 # powerbi_direto: schemas que o Power BI lê direto pelo dw_leitura (kb/06: "lê os schemas mart_*"); inferido.
+# powerbi_planilhas_gestao: planilhas que contam como "Planilha de Gestão" quando o Power BI as lê (o scanner diz qual).
+#   A produção lê a 1ePwNqLT...; a DAG grava a SPREADSHEET_ID_PADRAO (kb/10 §13a). As duas casam com as abas da DAG.
+# powerbi_gids_fixos: gid -> aba das planilhas que a conta de serviço do Google não lê (a 1ePwNqLT...); as demais o
+#   claudemetadata.py resolve sozinho pela API do Sheets (cache em catalogo-site/powerbi_gids_cache.json).
+powerbi_planilhas_gestao: ["1ePwNqLT0svErR84KemxuETKD5ElOXmfgCty0GzJ3jd0"]
+powerbi_gids_fixos:
+  "1ePwNqLT0svErR84KemxuETKD5ElOXmfgCty0GzJ3jd0":
+    "1350142432": BANCO_CRONOGRAMAS_BI
+    "1179014928": BANCO_ENTREGAS_BI
+    "1011602185": BANCO_ATIVIDADES_BI
 powerbi_direto:
   schemas: [mart_cronogramas, mart_planilhas, mart_flowup, mart_agilizatronik, mart_mmgp]
   nota: "inferido: kb/06 diz que o Power BI lê os schemas mart_*; o inventário das consultas não foi extraído"

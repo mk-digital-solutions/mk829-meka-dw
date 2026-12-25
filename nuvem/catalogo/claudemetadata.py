@@ -239,6 +239,52 @@ def consumidores() -> dict:
     return out
 
 
+GOOGLE_SA = Path(os.environ.get("GOOGLE_SA", "/opt/airflow/segredos/google-sa.json"))
+
+
+def _abas_por_gid(planilhas: set[str], cache_arq: Path) -> dict:
+    """{planilha: {gid: aba}} pela API do Sheets (conta de serviço), com cache; planilha sem acesso fica de fora."""
+    cache = json.loads(cache_arq.read_text(encoding="utf-8")) if cache_arq.exists() else {}
+    faltam = [p for p in planilhas if p not in cache]
+    if faltam and GOOGLE_SA.exists():
+        try:
+            from google.oauth2 import service_account
+            from googleapiclient.discovery import build
+            cr = service_account.Credentials.from_service_account_file(
+                str(GOOGLE_SA), scopes=["https://www.googleapis.com/auth/spreadsheets.readonly"])
+            sv = build("sheets", "v4", credentials=cr, cache_discovery=False)
+            for pid in faltam:
+                try:
+                    d = sv.spreadsheets().get(spreadsheetId=pid, fields="properties.title,sheets.properties(sheetId,title)").execute()
+                    cache[pid] = {"titulo": d["properties"]["title"],
+                                  "abas": {str(s["properties"]["sheetId"]): s["properties"]["title"] for s in d["sheets"]}}
+                except Exception as e:  # noqa: BLE001 - sem acesso: o gid fica como está
+                    cache[pid] = {"erro": type(e).__name__}
+            cache_arq.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+        except ImportError:
+            pass
+    return cache
+
+
+def powerbi_modelo(saida: Path, cons: dict) -> dict | None:
+    """O modelo do Power BI que o scanner gravou (powerbi_modelo.json), com cada gid de planilha trocado pelo nome da aba."""
+    arq = saida / "powerbi_modelo.json"
+    if not arq.exists():
+        return None
+    mod = json.loads(arq.read_text(encoding="utf-8"))
+    planilhas = {o["planilha"] for d in mod["datasets"] for t in d["tabelas"] for o in t.get("origens", [])
+                 if o.get("tipo") == "sheets" and o.get("gid") and not o.get("aba")}
+    cache = _abas_por_gid(planilhas, saida / "powerbi_gids_cache.json")
+    fixos = {str(p): {str(g): a for g, a in m.items()} for p, m in (cons.get("powerbi_gids_fixos") or {}).items()}
+    for d in mod["datasets"]:
+        for t in d["tabelas"]:
+            for o in t.get("origens", []):
+                if o.get("tipo") == "sheets" and o.get("gid") and not o.get("aba"):
+                    o["aba"] = (cache.get(o["planilha"], {}).get("abas", {}).get(o["gid"])
+                                or fixos.get(o["planilha"], {}).get(o["gid"]))
+    return mod
+
+
 def gerar_linhagem(conn, inv, saida: Path) -> dict:
     _garantir_sqlglot()
     sys.path.insert(0, str(BASE))
@@ -247,8 +293,19 @@ def gerar_linhagem(conn, inv, saida: Path) -> dict:
     modelos, avisos = compilar_dbt(conn)
     fontes = yaml.safe_load(FONTES_YAML.read_text(encoding="utf-8")) if FONTES_YAML.exists() else {}
     agora = datetime.now(ZoneInfo("America/Recife")).strftime("%d/%m/%Y %H:%M")
-    g = linhagem.montar(inventario, modelos, fontes or {}, COPIAS, consumidores(), gerado_em=agora)
+    cons = consumidores()
+    pbi = powerbi_modelo(saida, cons)
+    g = linhagem.montar(inventario, modelos, fontes or {}, COPIAS, cons, gerado_em=agora, powerbi_modelo=pbi)
     g["avisos"] = avisos + g["avisos"]
+    if pbi:
+        g["powerbi"] = {"gerado_em": pbi.get("gerado_em"), "hash": pbi.get("hash"),
+                        "certificado_vence_em": pbi.get("certificado_vence_em"),
+                        "datasets": [{"nome": d["nome"], "hash": d["hash"], "tabelas": len(d["tabelas"]),
+                                      "medidas": sum(len(t["medidas"]) for t in d["tabelas"]),
+                                      "relatorios": [r["nome"] for r in d.get("relatorios", [])]} for d in pbi["datasets"]]}
+        venc = pbi.get("certificado_vence_em")
+        if venc and (datetime.fromisoformat(venc) - datetime.now()).days < 30:
+            g["avisos"].insert(0, f"certificado do service principal do Power BI vence em {venc}: renovar (kb/11)")
     saida.mkdir(parents=True, exist_ok=True)
     tmp = saida / "linhagem.json.tmp"
     tmp.write_text(json.dumps(g, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
