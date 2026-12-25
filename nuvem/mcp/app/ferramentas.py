@@ -379,6 +379,45 @@ def catalogo_ver_linhagem(email, papel, a):
     return nc.envelope(email, papel, "linhagem", r, cab)
 
 
+@ferramenta("catalogo_ver_medida",
+            "Como é calculada uma medida (ou coluna calculada) do Power BI da Mekatronik: o DAX, a tabela e o conjunto de "
+            "dados onde ela mora, os relatórios que usam esse conjunto e o caminho do dado de trás para a frente, coluna "
+            "a coluna, até as tabelas do Meka DW e as planilhas de origem. Lido pelo scanner do Power BI (modelo, não "
+            "valores; sem páginas nem visuais). Ex.: 'como é calculada a capacidade de entrega?'.",
+            {"medida": S("Nome ou parte do nome da medida (ex.: Capacidade de Entrega, Fat. Total)."),
+             "dataset": S("Opcional: o conjunto de dados (ex.: [APP] Gestão Mekatronik).")}, ["medida"])
+def catalogo_ver_medida(email, papel, a):
+    m = _str(a, "medida", maximo=200).lower()
+    ds = (_str(a, "dataset", False, 200) or "").lower()
+    lin, g = _linhagem()
+    if not g.get("powerbi"):
+        raise Recusa("O modelo do Power BI ainda não foi lido pelo scanner (meka-dw-powerbi.timer na tauren).")
+    achadas = []
+    for nid, n in g["nos"].items():
+        if n.get("sistema") != "Power BI" or not n.get("dataset") or (ds and ds not in n["dataset"].lower()):
+            continue
+        for tipo, dic in (("medida", n.get("medidas") or {}), ("coluna calculada", n.get("calculadas") or {})):
+            for nome, dax in dic.items():
+                if m == nome.lower() or m in nome.lower():
+                    achadas.append((m == nome.lower(), nid, n, tipo, nome, dax))
+    if not achadas:
+        raise Recusa(f"Nenhuma medida do Power BI tem '{a['medida']}' no nome.")
+    exatas = [x for x in achadas if x[0]]
+    if len(exatas) != 1 and len(achadas) > 1:
+        return nc.envelope(email, papel, "powerbi_medida",
+                           {"candidatas": [{"medida": x[4], "tipo": x[3], "tabela": x[2]["rotulo"], "dataset": x[2]["dataset"]}
+                                           for x in achadas[:40]]},
+                           {"aviso": "mais de uma medida casa; repita com o nome exato (e o dataset, se precisar)", "total": len(achadas)})
+    _, nid, n, tipo, nome, dax = exatas[0] if exatas else achadas[0]
+    q = lin.consultar(g, nid, nome, "tras")
+    r = lin.resumir(q)
+    out = {"medida": nome, "tipo": tipo, "dax": dax, "tabela_powerbi": n["rotulo"].split(" · ")[-1], "dataset": n["dataset"],
+           "relatorios_do_dataset": n.get("relatorios", []), "de_onde_vem": r}
+    cab = {"modelo_lido_em": g["powerbi"].get("gerado_em"), "dataset_hash": n.get("dataset_hash"),
+           "linhagem_gerada_em": g.get("gerado_em")}
+    return nc.envelope(email, papel, "powerbi_medida", out, cab)
+
+
 # ======================================================================== banco
 # Defesa em profundidade: quem garante a leitura é o dw_leitura e a transação read only; isto só recusa cedo.
 SQL_PROIBIDO = re.compile(r"(?is)\b(insert|update|delete|merge|truncate|drop|alter|create|grant|revoke|copy|call|"
