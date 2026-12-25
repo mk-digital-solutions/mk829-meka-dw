@@ -1,7 +1,9 @@
 """Claude-byte: extração das fontes do Meka DW no lugar do Airbyte (kb/11).
 
 Três DAGs, nas cadências que o Airbyte tinha (kb/02):
-- claudebyte_sheets: planilhas (cronogramas e alocação), de hora em hora no :00, uma task por planilha;
+- claudebyte_sheets: planilhas (cronogramas e alocação), de hora em hora no :00, numa task só que lê apenas as
+  planilhas editadas desde a última leitura (data do Drive) e todas a cada 6 h (3, 9, 15 e 21 h de Recife), no
+  ritmo da cota do Google (rodar.rodar_sheets);
 - claudebyte_flowup: MySQL do Flowup, a cada 2 h;
 - claudebyte_agiliza: OData do Agilizatronik, a cada 6 h;
 - claudebyte_fontes: as fontes genéricas da seção `fontes:` (MySQL, OData, API JSON, CSV por URL), cadastradas
@@ -25,11 +27,13 @@ PADRAO = {"retries": 2, "retry_delay": timedelta(minutes=2)}
 @dag(dag_id="claudebyte_sheets", schedule="0 * * * *", start_date=datetime(2026, 12, 1), catchup=False,
      max_active_runs=1, default_args=PADRAO, tags=["claudebyte", "ingestao"])
 def claudebyte_sheets():
-    @task(max_active_tis_per_dag=6, execution_timeout=timedelta(minutes=10))
-    def extrair(fonte: dict) -> dict:
-        return rodar.rodar_planilha(fonte)
+    @task(execution_timeout=timedelta(minutes=20))
+    def extrair(data_interval_end=None, dag_run=None) -> dict:
+        hora = data_interval_end.in_timezone("America/Recife").hour if data_interval_end else 3
+        completa = hora % 6 == 3 or bool((dag_run.conf or {}).get("completa") if dag_run else False)
+        return rodar.rodar_sheets(completa=completa)
 
-    extrair.expand(fonte=rodar.fontes_sheets())
+    extrair()
 
 
 @dag(dag_id="claudebyte_flowup", schedule="0 */2 * * *", start_date=datetime(2026, 12, 1), catchup=False,

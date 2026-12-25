@@ -23,22 +23,49 @@ from googleapiclient.errors import HttpError
 from .destino import Lote, nome_airbyte
 
 ESCOPOS = ["https://www.googleapis.com/auth/spreadsheets.readonly"]
+ESCOPOS_DRIVE = ["https://www.googleapis.com/auth/drive.metadata.readonly"]
 _local = threading.local()  # o cliente do Google (httplib2) não é seguro entre threads: um por thread
+_SA = os.environ.get("GOOGLE_APPLICATION_CREDENTIALS", "/opt/airflow/segredos/google-sa.json")
+
+
+class Cota:
+    """Ritmo das leituras do Sheets, compartilhado entre as threads.
+
+    O Google limita as leituras por minuto da conta de serviço (padrão 60, ajustável no console). Estourar
+    custa um 429 e a espera exponencial (2+4+8+16+32 s) em cada thread que bateu; espaçar as chamadas sai mais
+    barato. CLAUDEBYTE_SHEETS_LEITURAS_MIN define o ritmo; deixe uma folga abaixo da cota.
+    """
+
+    def __init__(self, por_minuto: float):
+        self.intervalo = 60.0 / max(por_minuto, 1)
+        self.proxima = 0.0
+        self.trava = threading.Lock()
+
+    def esperar(self) -> None:
+        with self.trava:
+            agora = time.monotonic()
+            hora = max(agora, self.proxima)
+            self.proxima = hora + self.intervalo
+        if hora > agora:
+            time.sleep(hora - agora)
+
+
+cota = Cota(float(os.environ.get("CLAUDEBYTE_SHEETS_LEITURAS_MIN", "55")))
 
 
 def servico():
     if getattr(_local, "servico", None) is None:
-        cred = service_account.Credentials.from_service_account_file(
-            os.environ.get("GOOGLE_APPLICATION_CREDENTIALS", "/opt/airflow/segredos/google-sa.json"), scopes=ESCOPOS
-        )
+        cred = service_account.Credentials.from_service_account_file(_SA, scopes=ESCOPOS)
         _local.servico = build("sheets", "v4", credentials=cred, cache_discovery=False)
     return _local.servico
 
 
-def _com_retentativa(fn, tentativas: int = 9):
+def _com_retentativa(fn, tentativas: int = 9, ritmo: Cota | None = None):
     espera = 2.0
     for i in range(tentativas):
         try:
+            if ritmo:
+                ritmo.esperar()
             return fn()
         except HttpError as e:
             status = getattr(e.resp, "status", 0)
@@ -57,7 +84,8 @@ def _com_retentativa(fn, tentativas: int = 9):
 
 def abas(spreadsheet_id: str) -> list[str]:
     meta = _com_retentativa(
-        lambda: servico().spreadsheets().get(spreadsheetId=spreadsheet_id, fields="sheets.properties.title").execute()
+        lambda: servico().spreadsheets().get(spreadsheetId=spreadsheet_id, fields="sheets.properties.title").execute(),
+        ritmo=cota,
     )
     return [s["properties"]["title"] for s in meta.get("sheets", [])]
 
@@ -70,7 +98,8 @@ def ler_aba(spreadsheet_id: str, aba: str) -> tuple[list[str], list[list[Any]]]:
         .spreadsheets()
         .values()
         .get(spreadsheetId=spreadsheet_id, range=rng, valueRenderOption="FORMATTED_VALUE", majorDimension="ROWS")
-        .execute()
+        .execute(),
+        ritmo=cota,
     )
     valores = resp.get("values", [])
     if not valores:
@@ -105,13 +134,54 @@ def ler_abas(spreadsheet_id: str, abas: list[str]) -> dict[str, tuple[list[str],
         .spreadsheets()
         .values()
         .batchGet(spreadsheetId=spreadsheet_id, ranges=rngs, valueRenderOption="FORMATTED_VALUE", majorDimension="ROWS")
-        .execute()
+        .execute(),
+        ritmo=cota,
     )
     out = {}
     for aba, vr in zip(abas, resp.get("valueRanges", [])):
         valores = vr.get("values", [])
         out[aba] = ([str(h) for h in valores[0]], valores[1:]) if valores else ([], [])
     return out
+
+
+def ler_planilha(spreadsheet_id: str, pedidas: list[str]) -> tuple[set[str], dict]:
+    """Uma leitura só no caso comum: o batchGet direto com as abas pedidas.
+
+    Se alguma aba não existe, o Google recusa o lote inteiro com 400 ("Unable to parse range"); só aí
+    se busca a lista de abas e se lê de novo as que existem. Devolve (abas existentes, dados por aba).
+    """
+    if not pedidas:
+        return set(), {}
+    try:
+        return set(pedidas), ler_abas(spreadsheet_id, pedidas)
+    except HttpError as e:
+        if getattr(e.resp, "status", 0) != 400:
+            raise
+    existentes = set(abas(spreadsheet_id))
+    return existentes, ler_abas(spreadsheet_id, [a for a in pedidas if a in existentes])
+
+
+def modificadas() -> dict[str, str]:
+    """Data da última edição (modifiedTime do Drive) de cada planilha que a conta de serviço enxerga.
+
+    Uma chamada por mil planilhas, na cota do Drive, que é outra e bem maior que a do Sheets. Fórmula
+    volátil (AGORA(), IMPORTRANGE) muda o valor sem mudar essa data: por isso a leitura completa periódica.
+    """
+    cred = service_account.Credentials.from_service_account_file(_SA, scopes=ESCOPOS_DRIVE)
+    drive = build("drive", "v3", credentials=cred, cache_discovery=False)
+    out, pagina = {}, None
+    while True:
+        resp = _com_retentativa(
+            lambda: drive.files()
+            .list(q="mimeType='application/vnd.google-apps.spreadsheet' and trashed=false",
+                  fields="nextPageToken, files(id, modifiedTime)", pageSize=1000, pageToken=pagina,
+                  includeItemsFromAllDrives=True, supportsAllDrives=True, corpora="allDrives")
+            .execute()
+        )
+        out.update({f["id"]: f["modifiedTime"] for f in resp.get("files", [])})
+        pagina = resp.get("nextPageToken")
+        if not pagina:
+            return out
 
 
 def lote_da_aba(spreadsheet_id: str, aba: str, schema: str, tabela: str, catalogo: list[str] | None = None,

@@ -37,9 +37,8 @@ def rodar_planilha(fonte: dict) -> dict:
     sync_id = destino.novo_sync_id(conn)
     conn.commit()
     resultado, erros = {}, []
-    existentes = set(sheets.abas(fonte["spreadsheet_id"]))
     pedidas = [a if isinstance(a, str) else a["aba"] for a in fonte["abas"]]
-    dados = sheets.ler_abas(fonte["spreadsheet_id"], [a for a in pedidas if a in existentes])
+    existentes, dados = sheets.ler_planilha(fonte["spreadsheet_id"], pedidas)
     for aba in fonte["abas"]:
         nome_aba = aba if isinstance(aba, str) else aba["aba"]
         tabela = (aba.get("tabela") if isinstance(aba, dict) else None) or (
@@ -55,6 +54,93 @@ def rodar_planilha(fonte: dict) -> dict:
     if erros and not resultado:
         raise RuntimeError(f"{fonte['nome']}: " + "; ".join(erros))
     return {"fonte": fonte["nome"], "tabelas": resultado, "avisos": erros}
+
+
+def _hash_fonte(fonte: dict) -> str:
+    import hashlib
+    import json
+
+    return hashlib.sha256(json.dumps(fonte, sort_keys=True, ensure_ascii=False, default=str).encode()).hexdigest()[:16]
+
+
+def _estado_sheets(conn) -> dict[str, tuple]:
+    from psycopg import sql
+
+    with conn.cursor() as cur:
+        cur.execute(sql.SQL(
+            """create table if not exists {}.sheets_estado (
+                 fonte text primary key, spreadsheet_id text, modificado_em timestamptz, config_hash text,
+                 lido_em timestamptz)""").format(sql.Identifier(destino.SCHEMA_CONTROLE)))
+        cur.execute(sql.SQL("select fonte, modificado_em, config_hash from {}.sheets_estado").format(
+            sql.Identifier(destino.SCHEMA_CONTROLE)))
+        out = {f: (m, h) for f, m, h in cur.fetchall()}
+    conn.commit()
+    return out
+
+
+def rodar_sheets(completa: bool = False, paralelas: int = 6) -> dict:
+    """Todas as planilhas numa execução só, lendo apenas as que mudaram desde a última leitura.
+
+    Uma chamada ao Drive diz a última edição de cada planilha; lê-se a planilha editada depois da última
+    leitura, a que nunca foi lida, a que o Drive não mostrou e a que teve a entrada do fontes.yaml alterada
+    (aba ou coluna nova). `completa` lê todas: a DAG faz isso a cada 6 h, por causa das fórmulas voláteis.
+    As leituras correm em paralelo no ritmo da cota (sheets.cota). Erro numa planilha não para as outras;
+    no fim, levanta a lista dos erros para a DAG falhar e tentar de novo só essas.
+    """
+    import time
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    from datetime import datetime, timezone
+
+    from psycopg import sql
+
+    from . import sheets
+
+    t0 = time.time()
+    conn = destino.conectar()
+    destino.preparar_controle(conn)
+    estado = _estado_sheets(conn)
+    avisos = []
+    try:
+        mods = {} if completa else sheets.modificadas()
+    except Exception as e:  # sem o Drive, lê tudo: mais lento, nunca errado
+        mods, completa = {}, True
+        avisos.append(f"Drive indisponível, leitura completa: {str(e)[:200]}")
+    alvo, puladas = [], 0
+    for f in fontes_sheets():
+        h, ant = _hash_fonte(f), estado.get(f["nome"])
+        m = mods.get(f["spreadsheet_id"])
+        if completa or not ant or not m or ant[1] != h or ant[0] is None or datetime.fromisoformat(m.replace("Z", "+00:00")) > ant[0]:
+            alvo.append((f, h, m))
+        else:
+            puladas += 1
+    lidas, erros = {}, {}
+    with ThreadPoolExecutor(max_workers=paralelas) as ex:
+        futs = {ex.submit(rodar_planilha, f): (f, h, m) for f, h, m in alvo}
+        for fut in as_completed(futs):
+            f, h, m = futs[fut]
+            try:
+                r = fut.result()
+            except Exception as e:
+                erros[f["nome"]] = str(e)[:300]
+                continue
+            lidas[f["nome"]] = sum(r["tabelas"].values())
+            if r.get("avisos"):
+                avisos.append(f"{f['nome']}: " + "; ".join(r["avisos"]))
+            with conn.cursor() as cur:
+                cur.execute(sql.SQL(
+                    """insert into {}.sheets_estado (fonte, spreadsheet_id, modificado_em, config_hash, lido_em)
+                       values (%s,%s,%s,%s,now()) on conflict (fonte) do update set spreadsheet_id=excluded.spreadsheet_id,
+                       modificado_em=excluded.modificado_em, config_hash=excluded.config_hash, lido_em=now()""").format(
+                    sql.Identifier(destino.SCHEMA_CONTROLE)),
+                    (f["nome"], f["spreadsheet_id"], m or datetime.now(timezone.utc).isoformat(), h))
+            conn.commit()
+    conn.close()
+    resumo = {"completa": completa, "lidas": len(lidas), "puladas_sem_mudanca": puladas, "erros": erros,
+              "avisos": avisos, "segundos": round(time.time() - t0, 1), "linhas": lidas}
+    print(f"claudebyte sheets: {len(lidas)} lidas, {puladas} sem mudança, {len(erros)} com erro, {resumo['segundos']} s")
+    if erros:
+        raise RuntimeError(f"{len(erros)} planilha(s) com erro: " + "; ".join(f"{k}: {v}" for k, v in erros.items()))
+    return resumo
 
 
 def rodar_flowup() -> dict:
@@ -118,7 +204,9 @@ def rodar_generica(fonte: dict) -> dict:
 
 if __name__ == "__main__":
     alvo = sys.argv[1] if len(sys.argv) > 1 else "sheets"
-    if alvo == "sheets":
+    if alvo == "sheets-todas":
+        print(rodar_sheets(completa="--completa" in sys.argv))
+    elif alvo == "sheets":
         nomes = set(sys.argv[2:])
         for f in fontes_sheets():
             if not nomes or f["nome"] in nomes:
