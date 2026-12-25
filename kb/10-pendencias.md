@@ -148,23 +148,13 @@ ambiente, `env_var()`) e **rotacionar** o token, que não expira.
     git (commit automático na `dev-hugo`) ou se a tauren fica declarada como fonte de verdade da lista.
     Também a registrar: as duas fontes Mulish (`nuvem/borda/site/fontes/*.woff2`, 15 KB cada) entraram no
     repositório como binário, sem exceção registrada nas decisões do projeto.
-11. **Tipos de Cybersegurança no Agiliza (24/12/2026).** O segmento Cybersegurança (42, Transformação
-    Digital, responsável Guilherme Henrique) existe, mas os 4 tipos não foram criados. O campo
-    "Setor/Segmento" do Novo Tipo só oferece Industrial DevOps (29) ao Hugo, e
-    `listar_setores(finalidade=solicitante)` devolve só o 29. A causa: **o Hugo não tem cadastro na tela
-    Membros** (nem por nome nem por e-mail; só Hugo Carvalho, Hugo Leite e Hugo Alves), e o combo segue o
-    segmento do cadastro de membro. Descartado em 24/12, cada passo conferido com novo login Google: ser
-    responsável do 42 (testado e desfeito), o setor 33 de mesmo nome (foi para a lixeira) e o nome do
-    segmento (renomeado para Cybersegurança). O cadastro de membro aceita vários segmentos (caixas de
-    marcar). **Guilherme restaurado:** a lixeira do 33 deixou o cadastro de membro dele sem segmento (o
-    "Cibersegurança" marcado era o 33); em 24/12 o 42 foi marcado no cadastro dele e salvo, conferido
-    relendo a tela. Falta decidir com o Hugo: criar o cadastro de membro dele (no 29 e no 42) ou o
-    Guilherme criar os tipos com os textos já redigidos. Ver
+11. Resolvido em 24/12/2026: tipos de Cybersegurança 103 a 106 criados, ver
     [11 §Governança](11-migracao-nuvem.md#governança-de-acesso-pedidos-pelo-agiliza-24122026).
 12. **MCP do DW: o que falta (24/12/2026, ver [11 §MCP](11-migracao-nuvem.md#mcp-do-meka-dw-e-governança-de-acesso-24122026)).**
     a) e b) resolvidos em 24/12/2026: conexão do Hugo às 21:03, catálogo com 38 ferramentas (21 leitura,
     17 escrita) e as escritas da gestão concedidas ao grupo "DW — gestão" (ver [11](11-migracao-nuvem.md)).
-    Falta uma chamada de ponta a ponta pelo gateway, feita por uma sessão nova (a atual não recarrega o catálogo). c) Mônica Bezerra e Maria Vitória Lima têm papel
+    Chamada de ponta a ponta feita em 24/12 21:10 pelo Hugo noutra sessão (`painel_ver_saude` e
+    `airflow_listar_dags`, ok na auditoria do DW). c) Mônica Bezerra e Maria Vitória Lima têm papel
     no DW mas não têm conta no gateway: entram nos grupos depois do primeiro login. d) Limite de chamadas
     por minuto do sistema `dw` no gateway: só pela tela Conexões (o servidor já limita 120 por minuto por
     pessoa). e) A Vanessa decide em 28/12/2026 se a gestão continua com validação, com validador interno

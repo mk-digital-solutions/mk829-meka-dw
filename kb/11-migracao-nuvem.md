@@ -318,19 +318,33 @@ nele que o cadastro de membro do Guilherme marcava "Cibersegurança": depois da 
 Setor/Segmento do Guilherme ficou vazio; no mesmo dia o segmento 42 foi marcado no cadastro dele e
 salvo, e ele voltou a ser membro de cyber.
 
-**Tipos de Cybersegurança: ainda não criados** ([10 §E11](10-pendencias.md)). Previstos no segmento 42,
-com SLA de 72 h e chegada a Hugo Fonsêca, Guilherme Henrique, Tiago Cavalcanti e Rafael Lira (o "Rafa
-Gomes" do Hugo: Gomes e Lira são os dois sobrenomes dele, admin do gateway): Meka Gateway: concessão de
-acesso a sistema ou ferramenta; Meka Gateway: revogação de acesso; Meka Gateway: integração de novo
-sistema (MCP); Meka DW: concessão ou mudança de papel (admin, DataOps e cibersegurança, gestão, leitor).
+**Tipos de Cybersegurança: segmento 42, SLA de 72 h, criados em 24/12/2026.** Chegam a Hugo Fonsêca,
+Guilherme Henrique, Tiago Cavalcanti e Rafael Lira (o "Rafa Gomes" do Hugo: Gomes e Lira são os dois
+sobrenomes dele, admin do gateway). Conferidos com `agiliza__listar_tipos_de_solicitacao(42)`. Os textos
+ficam em [`migracao-cloud/agiliza-tipos-cyberseguranca.md`](../migracao-cloud/agiliza-tipos-cyberseguranca.md).
 
-**Procedimento no gateway:** `pedir-autorizacao-no-agiliza` (v3, publicado em 24/12/2026, todos os
-papéis; a v3 manda para o segmento Cybersegurança, 42, e tirou o aviso do setor 33). Quando uma ferramenta
-do gateway é recusada por falta de grupo, permissão ou papel, de qualquer sistema (inclusive o `dw`), o
-agente não contorna, explica a recusa e propõe a solicitação certa no Agiliza, preenchida com sistema,
-ferramenta recusada, o que a pessoa queria e por quê, e só abre com o ok dela. Enquanto os tipos de
-Cybersegurança não existem, o procedimento manda abrir no segmento 42 sem tipo, com o nome do tipo no
-início da breve descrição.
+| id | tipo |
+|---|---|
+| 103 | Meka Gateway: concessão de acesso a sistema ou ferramenta |
+| 104 | Meka Gateway: revogação de acesso |
+| 105 | Meka Gateway: integração de novo sistema (MCP) |
+| 106 | Meka DW: concessão ou mudança de papel (admin, DataOps e cibersegurança, gestão, leitor) |
+
+**Quem pode criar tipo num segmento.** O campo Setor/Segmento do Novo Tipo lista só os segmentos da
+associação `Shared.Department_Member` da conta logada (entidade `Shared.Member`); ser líder do segmento
+não basta (testado). A conta Google do Hugo é um `Shared.Member` com papéis User e Manager e não aparece
+na tela Membros, que não deixa editar os segmentos dela (o "Cadastrar Membro" cria outra conta local, com
+senha). Em 24/12/2026 o segmento 42 foi acrescentado aos segmentos da própria conta do Hugo pela API de
+cliente do Mendix na página (`addReferences` e `commit`, aceito pelo servidor), autorizado por ele ("cria
+meu cadastro de membro no segmento 42"); a conta ficou com 29 e 42, e o segmento 42 com os membros Hugo e
+Guilherme e o Guilherme como líder (a liderança passou ao Hugo só durante o teste e voltou).
+
+**Procedimento no gateway:** `pedir-autorizacao-no-agiliza` (v4, publicado em 24/12/2026, todos os
+papéis). Quando uma ferramenta do gateway é recusada por falta de grupo, permissão ou papel, de qualquer
+sistema (inclusive o `dw`), o agente não contorna, explica a recusa e propõe a solicitação certa no
+Agiliza, preenchida com sistema, ferramenta recusada, o que a pessoa queria e por quê, e só abre com o ok
+dela. A v4 traz a tabela com os tipos 103 a 106 (Cybersegurança) e 88 a 92 (Industrial DevOps) e tirou o
+desvio "abrir sem tipo", que fica só para o caso de o tipo sumir da lista.
 
 ## MCP do Meka DW e governança de acesso (24/12/2026)
 
