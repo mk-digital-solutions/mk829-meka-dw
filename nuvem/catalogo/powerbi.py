@@ -59,7 +59,12 @@ def normalizar(scan: dict, gerado_em: str | None = None) -> dict:
             ds["hash"] = hash_dataset(ds)
             ds["relatorios"] = []
             datasets.append(ds)
+    contagem = {}
     for ds in datasets:
+        contagem[ds["nome"]] = contagem.get(ds["nome"], 0) + 1
+    for ds in datasets:
+        if contagem[ds["nome"]] > 1:   # mesmo nome em dois workspaces ([APP] Financeiro): o workspace desempata
+            ds["nome"] = f"{ds['nome']} ({ds['workspace']})"
         ds["relatorios"] = relatorios.get(ds["id"], [])
         for t in ds["tabelas"]:
             t["origens"] = origens_m(t["m"], ds)

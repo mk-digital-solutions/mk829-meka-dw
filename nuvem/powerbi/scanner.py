@@ -4,7 +4,7 @@ Roda na tauren, de hora em hora (meka-dw-powerbi.timer), com o venv ferramentas/
 Identidade: o service principal meka-dw-powerbi (Entra da Mekatronik), autenticado por certificado; a chave
 privada fica no OCI Vault meka-dw e é lida pela instance principal da tauren, sem segredo em disco (kb/11).
 
-Grava catalogo-site/powerbi_modelo.json (powerbi.normalizar). Se o hash do modelo mudou, dispara a DAG
+Grava catalogo/_dados/powerbi_modelo.json (powerbi.normalizar). Se o hash do modelo mudou, dispara a DAG
 claudemetadata_catalogo para a linhagem refletir na hora. Sem Build e sem camada visual (decisão de 24/12/2026).
 
     scanner.py            # varre, grava e dispara a DAG se mudou
@@ -34,7 +34,7 @@ TENANT = "83914608-a789-4eea-8b25-9f47552be3b7"
 CLIENTE = "6c2edbf8-10e1-42cc-bb10-a9faa38a0555"
 SEGREDO = "ocid1.vaultsecret.oc1.phx.amaaaaaaxumkjkqapascduf7discpxmeqgkyes55ayljfoh4prcncoahdkna"
 CERT = RAIZ / "segredos/powerbi/sp.crt"
-SAIDA = RAIZ / "catalogo-site/powerbi_modelo.json"
+SAIDA = RAIZ / "catalogo/_dados/powerbi_modelo.json"   # catalogo-site é do uid do Airflow; aqui é do ubuntu
 API = "https://api.powerbi.com/v1.0/myorg/admin/workspaces"
 # Só os workspaces do app MEKATRONIK (a API de admin enxerga o tenant inteiro; o catálogo fica no que é do Meka DW).
 WORKSPACES = {"1d4b7736-2c2e-448c-b20e-04d42f0393f4": "MEKATRONIK", "fdae6319-56fd-4a03-8fe6-a7ecf63b02f2": "Financeiro"}

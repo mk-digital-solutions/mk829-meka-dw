@@ -239,6 +239,7 @@ def consumidores() -> dict:
     return out
 
 
+POWERBI_MODELO = Path(os.environ.get("POWERBI_MODELO", str(BASE / "_dados/powerbi_modelo.json")))   # scanner.py na tauren
 GOOGLE_SA = Path(os.environ.get("GOOGLE_SA", "/opt/airflow/segredos/google-sa.json"))
 
 
@@ -268,7 +269,7 @@ def _abas_por_gid(planilhas: set[str], cache_arq: Path) -> dict:
 
 def powerbi_modelo(saida: Path, cons: dict) -> dict | None:
     """O modelo do Power BI que o scanner gravou (powerbi_modelo.json), com cada gid de planilha trocado pelo nome da aba."""
-    arq = saida / "powerbi_modelo.json"
+    arq = POWERBI_MODELO
     if not arq.exists():
         return None
     mod = json.loads(arq.read_text(encoding="utf-8"))
