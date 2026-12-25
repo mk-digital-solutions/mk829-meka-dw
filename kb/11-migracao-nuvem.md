@@ -242,6 +242,23 @@ conexões OData (Agilizatronik, VoE, MMGP) estão inativas em produção, e a `c
 e a cota é de 60 leituras por minuto por usuário. Enquanto os dois rodam, disputam a cota; o extrator espera
 e tenta de novo (9 tentativas, até 64 s). A disputa acaba quando o Airbyte on-prem parar.
 
+**Leitura incremental das planilhas (25/12/2026).** A rodada horária levava ~8 min: 195 planilhas × 2
+chamadas (lista de abas + `batchGet`) = 390 leituras contra a cota de 60/min, e cada 429 parava as 6 tarefas
+paralelas por ~62 s (a espera 2+4+8+16+32 s). Desde 25/12 a `claudebyte_sheets` é uma tarefa só
+(`rodar.rodar_sheets`):
+- uma chamada ao Drive (`files.list`, escopo `drive.metadata.readonly`, cota separada) traz a última edição
+  de cada planilha, e só se lê a planilha editada depois da última leitura, a nunca lida e a que teve a
+  entrada do `fontes.yaml` alterada (hash da entrada). O estado fica em `claudebyte.sheets_estado`;
+- uma leitura por planilha: o `batchGet` vai direto, e a lista de abas só é buscada quando o Google recusa o
+  lote com 400 (aba que não existe mais);
+- as leituras correm em 6 threads no ritmo da cota (`CLAUDEBYTE_SHEETS_LEITURAS_MIN`, padrão 55), sem bater
+  no 429;
+- a leitura completa roda a cada 6 h (3, 9, 15 e 21 h de Recife) ou com `{"completa": true}` no disparo,
+  porque fórmula volátil (AGORA(), IMPORTRANGE) muda o valor sem mudar a data de edição no Drive.
+
+Medido em 25/12: leitura completa em 3 min 40 s (era 7 min 57 s), 401 tabelas, nenhum erro; incremental sem
+mudança em 1,9 s. O Airbyte on-prem usa a mesma service account e disputa a mesma cota até ser desligado.
+
 **Marts (dbt).** As DAGs de produção rodam na nuvem nas mesmas versões (Cosmos 1.14.1, dbt-core 1.11.8,
 dbt-postgres 1.10.0). As dez DAGs da cadeia passaram no `postgres` às 19:22 com os dados novos. Para
 comparar com produção, a mesma cadeia rodou no `dbt_teste`, sobre a entrada idêntica à de produção (as DAGs
