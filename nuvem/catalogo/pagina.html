@@ -44,6 +44,7 @@
   th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--linha); vertical-align:top; }
   th { color:var(--suave); font-weight:700; font-size:12px; }
   td code { overflow-wrap:anywhere; }
+  td code.dax { display:block; white-space:pre-wrap; font-size:12px; }
   tr.col-lin { cursor:pointer; } tr.col-lin:hover { background:var(--alvo); }
   code { font-size:13px; background:#f1f3f5; padding:1px 5px; border-radius:4px; }
   footer { color:var(--suave); font-size:12px; padding:0 24px 18px; }
@@ -110,7 +111,7 @@ const tam = b => b == null ? "" : b > 1e9 ? (b/1e9).toFixed(1)+" GB" : b > 1e6 ?
 document.getElementById("gerado").textContent = "atualizado em " + D.gerado_em;
 const camada = t => t.schema.split("_")[0];
 let filtro = "mart", sel = null, aba = "colunas";
-const camadas = ["mart","int","stg","raw","public","todas"];
+const camadas = ["mart","int","stg","raw","public","powerbi","todas"];
 const nav = document.getElementById("filtros");
 camadas.forEach(c => { const b = document.createElement("button"); b.textContent = c; b.onclick = () => { filtro = c; desenhar(); }; nav.appendChild(b); });
 const idxTabela = new Map(D.tabelas.map((t, i) => [t.schema + "." + t.tabela, i]));
@@ -127,21 +128,21 @@ function desenhar() {
   const l = document.getElementById("lista");
   l.innerHTML = ts.map(t => { const i = D.tabelas.indexOf(t); return `<div data-i="${i}" class="${sel === i ? "sel" : ""}">
     ${esc(t.tabela)}${t.tier === "Tier1" ? '<span class="tag t1">Tier1</span>' : ""}${!t.descricao ? '<span class="tag sem">sem descrição</span>' : ""}
-    <div class="s" style="padding:0;border:0">${esc(t.schema)} · ${t.colunas.length} colunas${t.linhas_estimadas != null ? " · ~" + fmt(t.linhas_estimadas) + " linhas" : ""}</div></div>`; }).join("")
+    <div class="s" style="padding:0;border:0">${esc(t.dataset || t.schema)} · ${t._no ? t.colunas.filter(c => c.tipo === "medida").length + " medidas · " : ""}${t.colunas.length} colunas${t.linhas_estimadas != null ? " · ~" + fmt(t.linhas_estimadas) + " linhas" : ""}</div></div>`; }).join("")
     || '<p style="padding:12px;color:var(--suave)">Nada encontrado.</p>';
   l.querySelectorAll(":scope > div").forEach(d => d.onclick = () => abrir(+d.dataset.i));
 }
 function abrir(i, novaAba) {
   sel = i; if (novaAba) aba = novaAba;
   const t = D.tabelas[i];
-  history.replaceState(null, "", "#" + encodeURIComponent(t.schema + "." + t.tabela) + (aba === "linhagem" ? "/linhagem" : ""));
+  history.replaceState(null, "", "#" + encodeURIComponent(t._no || t.schema + "." + t.tabela) + (aba === "linhagem" ? "/linhagem" : ""));
   detalhe(); desenhar();
 }
 function detalhe() {
-  const t = D.tabelas[sel], fq = t.schema + "." + t.tabela;
+  const t = D.tabelas[sel], fq = t._no || t.schema + "." + t.tabela;
   document.getElementById("det").innerHTML = `
     <h2>${esc(t.tabela)}</h2>
-    <div class="meta"><code>${esc(fq)}</code>${t.tier ? ' <span class="tag ' + (t.tier === "Tier1" ? "t1" : "") + '">' + esc(t.tier) + "</span>" : ""}
+    <div class="meta">${t._no ? `Power BI · conjunto de dados <b>${esc(t.dataset)}</b>${t.relatorios.length ? " · relatórios: " + t.relatorios.map(esc).join(", ") : ""}` : `<code>${esc(fq)}</code>`}${t.tier ? ' <span class="tag ' + (t.tier === "Tier1" ? "t1" : "") + '">' + esc(t.tier) + "</span>" : ""}
       ${t.fonte ? " · fonte: " + esc(t.fonte) : ""}${t.dono ? " · dono: " + esc(t.dono) : ""}
       ${t.linhas_estimadas != null ? " · ~" + fmt(t.linhas_estimadas) + " linhas · " + tam(t.bytes) : ""}
       ${t.ausente_no_banco ? ' <span class="tag sem">documentada, ainda não existe no banco</span>' : ""}</div>
@@ -151,7 +152,7 @@ function detalhe() {
   document.querySelectorAll(".abas button").forEach(b => { b.classList.toggle("ativo", b.dataset.a === aba); b.onclick = () => abrir(sel, b.dataset.a); });
   if (aba === "colunas") {
     document.getElementById("conteudo").innerHTML = `<div class="tabwrap"><table><thead><tr><th>#</th><th>coluna</th><th>tipo</th><th>descrição</th></tr></thead><tbody>
-    ${t.colunas.map((c, i) => `<tr class="col-lin" data-c="${esc(c.nome)}" title="Ver a linhagem desta coluna"><td>${i + 1}</td><td><code>${esc(c.nome)}</code></td><td>${esc(c.tipo)}</td><td>${esc(c.descricao)}</td></tr>`).join("")}
+    ${t.colunas.map((c, i) => `<tr class="col-lin" data-c="${esc(c.nome)}" title="Ver a linhagem desta coluna"><td>${i + 1}</td><td><code>${esc(c.nome)}</code></td><td>${esc(c.tipo)}</td><td>${c.dax ? `<code class="dax">${esc(c.dax.trim())}</code>` : esc(c.descricao)}</td></tr>`).join("")}
     </tbody></table></div>`;
     document.querySelectorAll("tr.col-lin").forEach(tr => tr.onclick = () => { L.fixa = {no: fq, col: tr.dataset.c}; abrir(sel, "linhagem"); });
   } else linhagemDe(fq);
@@ -165,9 +166,24 @@ function carregar() {
     const tf = new Map(), tt = new Map(), cf = new Map(), ct = new Map(), push = (m, k, v) => { (m.get(k) || m.set(k, []).get(k)).push(v); };
     g.arestas.forEach(a => { push(tf, a.de, a); push(tt, a.para, a); });
     g.arestas_coluna.forEach(c => { push(cf, c[0] + "\u0000" + c[1], c); push(ct, c[2] + "\u0000" + c[3], c); });
-    Object.assign(g, {tf, tt, cf, ct}); L.g = g; return g;
+    Object.assign(g, {tf, tt, cf, ct}); L.g = g; injetarPowerBI(g); return g;
   });
   return L.carregando;
+}
+// Power BI na lista: cada tabela do modelo semântico (lido pelo scanner) vira uma entrada, com as medidas e o DAX.
+function injetarPowerBI(g) {
+  if (L.pbi) return; L.pbi = true;
+  for (const [id, n] of Object.entries(g.nos)) {
+    if (n.sistema !== "Power BI" || !n.dataset) continue;
+    const med = n.medidas || {}, calc = n.calculadas || {};
+    const colunas = (n.colunas || []).map(c => med[c] != null ? {nome: c, tipo: "medida", dax: med[c]}
+      : calc[c] != null ? {nome: c, tipo: "coluna calculada", dax: calc[c]} : {nome: c, tipo: "coluna"});
+    const nm = Object.keys(med).length;
+    D.tabelas.push({schema: "powerbi", tabela: id.split("/").slice(2).join("/"), _no: id, dataset: n.dataset,
+      relatorios: n.relatorios || [], colunas,
+      descricao: `Tabela do modelo semântico do Power BI${nm ? `, com ${nm} medida${nm > 1 ? "s" : ""}` : ""}. Lida pelo scanner do Power BI${g.powerbi ? " em " + g.powerbi.gerado_em : ""}; clique numa medida para ver de onde vem o dado.`});
+    idxTabela.set(id, D.tabelas.length - 1);
+  }
 }
 const NOMES = {fonte: "Fonte (Claude-byte)", public: "Chegada (public)", raw: "raw", stg: "stg", int: "int", mart: "mart", contrib: "contribuição", consumidor: "Consumidor", outro: "outro"};
 function bfsTabela(g, centro, dir) {
@@ -374,11 +390,16 @@ window.addEventListener("resize", () => { if (L.cena && document.getElementById(
 document.getElementById("busca").oninput = desenhar;
 function peloEndereco() {
   const h = decodeURIComponent(location.hash.slice(1));
-  if (h) { const [fq, a] = h.split("/"); const i = idxTabela.get(fq); if (i != null) { filtro = fq.split("_")[0] in {mart:1,int:1,stg:1,raw:1} ? fq.split("_")[0] : "todas"; abrir(i, a === "linhagem" ? "linhagem" : "colunas"); return; } }
+  if (h) {
+    const fim = h.endsWith("/linhagem"), fq = fim ? h.slice(0, -9) : h, i = idxTabela.get(fq);
+    if (i != null) { filtro = fq.startsWith("consumidor:powerbi/") ? "powerbi" : fq.split("_")[0] in {mart:1,int:1,stg:1,raw:1} ? fq.split("_")[0] : "todas"; abrir(i, fim ? "linhagem" : "colunas"); return; }
+    if (fq.startsWith("consumidor:powerbi/") && !L.pbi) { carregar().then(peloEndereco).catch(() => desenhar()); return; }
+  }
   desenhar();
 }
 window.addEventListener("hashchange", peloEndereco);
 peloEndereco();
+carregar().then(() => desenhar()).catch(() => {});   // traz o Power BI para a lista sem esperar a aba Linhagem
 </script>
 </body>
 </html>

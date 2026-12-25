@@ -467,7 +467,7 @@ def _powerbi(g: _Grafo, modelo: dict, cons: dict) -> None:
             cid = _pbi_id(ds["nome"], t["nome"])
             g.no(cid, rotulo=f"Power BI · {ds['nome']} · {t['nome']}", sistema="Power BI", colunas=[],
                  dataset=ds["nome"], dataset_hash=ds["hash"], medidas=t["medidas"], calculadas=t["calculadas"],
-                 relatorios=[r["nome"] for r in ds.get("relatorios", [])], oculta=t.get("oculta") or None)
+                 relatorios=sorted({r["nome"] for r in ds.get("relatorios", []) if r.get("nome")}), oculta=t.get("oculta") or None)
             for c in t["colunas"]:
                 if c["nome"] not in g.nos[cid]["colunas"]:
                     g.nos[cid]["colunas"].append(c["nome"])
