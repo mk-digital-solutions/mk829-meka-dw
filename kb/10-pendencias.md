@@ -150,6 +150,8 @@ ambiente, `env_var()`) e **rotacionar** o token, que não expira.
     repositório como binário, sem exceção registrada nas decisões do projeto.
 11. Resolvido em 24/12/2026: tipos de Cybersegurança 103 a 106 criados, ver
     [11 §Governança](11-migracao-nuvem.md#governança-de-acesso-pedidos-pelo-agiliza-24122026).
+    Aberto em seguida: Meka Kaizen #25 (falha de autorização do Agiliza usada para isso), convidados
+    Rafael Lira, Tiago e Guilherme; acompanhar até as ferramentas MCP saírem e a regra ser fechada.
 12. **MCP do DW: o que falta (24/12/2026, ver [11 §MCP](11-migracao-nuvem.md#mcp-do-meka-dw-e-governança-de-acesso-24122026)).**
     a) e b) resolvidos em 24/12/2026: conexão do Hugo às 21:03, catálogo com 38 ferramentas (21 leitura,
     17 escrita) e as escritas da gestão concedidas ao grupo "DW — gestão" (ver [11](11-migracao-nuvem.md)).

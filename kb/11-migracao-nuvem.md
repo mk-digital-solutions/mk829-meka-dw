@@ -338,6 +338,10 @@ senha). Em 24/12/2026 o segmento 42 foi acrescentado aos segmentos da própria c
 cliente do Mendix na página (`addReferences` e `commit`, aceito pelo servidor), autorizado por ele ("cria
 meu cadastro de membro no segmento 42"); a conta ficou com 29 e 42, e o segmento 42 com os membros Hugo e
 Guilherme e o Guilherme como líder (a liderança passou ao Hugo só durante o teste e voltou).
+Esse atalho é falha de autorização do Agiliza (a regra de acesso do servidor deixa o papel Manager
+gravar o que a tela não oferece): registrada no **Meka Kaizen #25** em 24/12/2026, com o pedido de
+corrigir só depois de o Agiliza ter ferramentas MCP para gerir segmento, membro e tipo. Os passos ficam
+só com a Cybersegurança.
 
 **Procedimento no gateway:** `pedir-autorizacao-no-agiliza` (v4, publicado em 24/12/2026, todos os
 papéis). Quando uma ferramenta do gateway é recusada por falta de grupo, permissão ou papel, de qualquer
