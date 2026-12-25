@@ -1,0 +1,68 @@
+# Consumidores do Meka DW que o banco não revela, para a linhagem do Claude-Metadata (linhagem.py).
+# A Planilha de Gestão (abas, MAPA_MANUAL e planilha padrão) é lida da própria DAG sheets_planilha_gestao, não daqui.
+#
+# powerbi: tabelas do Power BI que leem as abas da Planilha de Gestão, tiradas do Power Query dos conjuntos de dados
+#   (retrato de 14/09/2026 em industrial-dataops/ferramentas/meka-bi/explore/<dataset>/model/power_query.json).
+#   A aba é reconhecida pelo gid, que se mantém nas cópias da planilha (o mesmo gid aparece na planilha do Natto).
+#   "colunas" são as que o Power Query cita pelo nome do cabeçalho.
+#   Pendência (kb/10): o retrato lê a planilha 1ePwNqLT..., e a DAG grava a 1sUAXt551...; até confirmar, a aresta
+#   Planilha de Gestão -> Power BI fica inferida.
+# powerbi_direto: schemas que o Power BI lê direto pelo dw_leitura (kb/06: "lê os schemas mart_*"); inferido.
+powerbi_direto:
+  schemas: [mart_cronogramas, mart_planilhas, mart_flowup, mart_agilizatronik, mart_mmgp]
+  nota: "inferido: kb/06 diz que o Power BI lê os schemas mart_*; o inventário das consultas não foi extraído"
+powerbi:
+  - dataset: "[APP] Capacidade de Entrega"
+    tabela: "PLANILHA - Entregas ID"
+    le: planilha_gestao/BANCO_ENTREGAS_BI
+    exata: false
+    nota: "Power Query lê a planilha 1ePwNqLT0s... gid 1179014928 (retrato de 14/09/2026)"
+    colunas: ["ENTREGA", "Nº EAP - ENTREGAS", "Código"]
+  - dataset: "[APP] Capacidade de Entrega"
+    tabela: "PLANILHA - Entregas"
+    le: planilha_gestao/BANCO_ENTREGAS_BI
+    exata: false
+    nota: "Power Query lê a planilha 1ePwNqLT0s... gid 1179014928 (retrato de 14/09/2026)"
+    colunas: ["CONCATENAR 1", "SEQUENCIADOR 1", "CONCATENAR 2", "SEQUENCIADOR 2", "CONCATENAR 3", "SEQUENCIADOR 3", "CONCATENAR 4", "SEQUENCIADOR 4", "CONCATENAR 5", "SEQUENCIADOR 5", "CONCATENAR 6", "SEQUENCIADOR 6", "CONCATENAR 7", "SEQUENCIADOR 7", "CONCATENAR 8", "SEQUENCIADOR 8", "CONCATENAR 9", "SEQUENCIADOR 9", "CHAVE", "SEQUENCIADOR CHAVE", "LINK", "CENTRO DE CUSTO", "ENTREGA", "FAT. SERVIÇO", "FAT. PRODUTO", "FAT. PESSOAL SERV.", "FAT. PESSOAL PRD.", "COMISSÃO", "CLIENTE", "SEGMENTO", "RESPONSÁVEL", "DATA DE CONCLUSÃO", "%", "DATA DE INÍCIO", "DATA DE INÍCIO (LINHA DE BASE)", "DATA DE CONCLUSÃO (LINHA DE BASE)", "FAT. PESSOAL GESTÃO", "COMISSÃO GESTÃO", "Nº EAP - ENTREGAS", "RESERVA 04", "RESERVA 05", "RESERVA 06", "RESERVA 07", "RESERVA 08", "RESERVA 09", "RESERVA 10", "VALOR", "TIPO DE ENTREGA", "ANO", "FLOWUP - CostCenters.Id", "Código", "CATEGORIA"]
+  - dataset: "[APP] Gestão Mekatronik"
+    tabela: "Banco - Cronogramas"
+    le: planilha_gestao/BANCO_CRONOGRAMAS_BI
+    exata: false
+    nota: "Power Query lê a planilha 1ePwNqLT0s... gid 1350142432 (retrato de 14/09/2026)"
+    colunas: ["%", "Data de \nConclusão Prevista", "Valor Entregue", "Status\nData", "Link"]
+  - dataset: "[APP] Gestão Mekatronik"
+    tabela: "Banco - Entregas"
+    le: planilha_gestao/BANCO_ENTREGAS_BI
+    exata: false
+    nota: "Power Query lê a planilha 1ePwNqLT0s... gid 1179014928 (retrato de 14/09/2026)"
+    colunas: ["DATA DE CONCLUSÃO", "%", "DATA DE INÍCIO", "DATA DE INÍCIO (LINHA DE BASE)", "DATA DE CONCLUSÃO (LINHA DE BASE)", "FAT. PESSOAL GESTÃO", "COMISSÃO GESTÃO", "FAT. SERVIÇO", "FAT. PRODUTO", "FAT. PESSOAL SERV.", "FAT. PESSOAL PRD.", "COMISSÃO", "Ano", "Banco - Entregas (Somatório).Fat. Total", "Banco - Entregas (Somatório).Fat. Int. Total", "Banco - Entregas (Somatório).Com. Total", "ENTREGA", "Nº EAP - ENTREGAS", "RESPONSÁVEL"]
+  - dataset: "[APP] Gestão Mekatronik"
+    tabela: "Banco - Atividades"
+    le: planilha_gestao/BANCO_ATIVIDADES_BI
+    exata: false
+    nota: "Power Query lê a planilha 1ePwNqLT0s... gid 1011602185 (retrato de 14/09/2026)"
+    colunas: ["DATA DE INÍCIO", "DATA DE CONCLUSÃO", "DATA DE INÍCIO (LINHA DE BASE)", "DATA DE CONCLUSÃO (LINHA DE BASE)", "ESFORÇO", "VALOR DA ATIVIDADE", "% CONCLUSÃO", "TÍTULO DA TAREFA", "RESUMO"]
+  - dataset: "[APP] Gestão Mekatronik"
+    tabela: "Banco - Faturamento"
+    le: planilha_gestao/BANCO_ENTREGAS_BI
+    exata: false
+    nota: "Power Query lê a planilha 1ePwNqLT0s... gid 1179014928 (retrato de 14/09/2026)"
+    colunas: ["FAT. SERVIÇO", "FAT. PRODUTO", "FAT. PESSOAL SERV.", "FAT. PESSOAL PRD.", "COMISSÃO", "DATA DE CONCLUSÃO", "%", "DATA DE INÍCIO", "DATA DE INÍCIO (LINHA DE BASE)", "DATA DE CONCLUSÃO (LINHA DE BASE)", "FAT. PESSOAL GESTÃO", "COMISSÃO GESTÃO", "Personalizar", "ENTREGA", "Nº EAP - ENTREGAS"]
+  - dataset: "[APP] Gestão Mekatronik"
+    tabela: "Banco - Entregas ID"
+    le: planilha_gestao/BANCO_ENTREGAS_BI
+    exata: false
+    nota: "Power Query lê a planilha 1ePwNqLT0s... gid 1179014928 (retrato de 14/09/2026)"
+    colunas: ["ENTREGA", "Nº EAP - ENTREGAS", "Código"]
+  - dataset: "[APP] Gestão Mekatronik"
+    tabela: "Banco - Entregas (Base)"
+    le: planilha_gestao/BANCO_ENTREGAS_BI
+    exata: false
+    nota: "Power Query lê a planilha 1ePwNqLT0s... gid 1179014928 (retrato de 14/09/2026)"
+    colunas: ["FAT. SERVIÇO", "FAT. PRODUTO", "FAT. PESSOAL SERV.", "FAT. PESSOAL PRD.", "COMISSÃO", "DATA DE CONCLUSÃO", "%", "DATA DE INÍCIO", "DATA DE INÍCIO (LINHA DE BASE)", "DATA DE CONCLUSÃO (LINHA DE BASE)", "FAT. PESSOAL GESTÃO", "COMISSÃO GESTÃO", "Personalizar", "Ano", "Banco - Entregas (Base-Somatório).Com. Total", "Banco - Entregas (Base-Somatório).Fat. Int. Total", "Banco - Entregas (Base-Somatório).Fat. Total", "ENTREGA", "Nº EAP - ENTREGAS", "RESPONSÁVEL"]
+  - dataset: "[APP] Gestão Mekatronik"
+    tabela: "Entregas"
+    le: planilha_gestao/BANCO_ENTREGAS_BI
+    exata: false
+    nota: "Power Query lê a planilha 1ePwNqLT0s... gid 1179014928 (retrato de 14/09/2026)"
+    colunas: ["CONCATENAR 1", "SEQUENCIADOR 1", "CONCATENAR 2", "SEQUENCIADOR 2", "CONCATENAR 3", "SEQUENCIADOR 3", "CONCATENAR 4", "SEQUENCIADOR 4", "CONCATENAR 5", "SEQUENCIADOR 5", "CONCATENAR 6", "SEQUENCIADOR 6", "CONCATENAR 7", "SEQUENCIADOR 7", "CONCATENAR 8", "SEQUENCIADOR 8", "CONCATENAR 9", "SEQUENCIADOR 9", "CHAVE", "SEQUENCIADOR CHAVE", "LINK", "CENTRO DE CUSTO", "ENTREGA", "FAT. SERVIÇO", "FAT. PRODUTO", "FAT. PESSOAL SERV.", "FAT. PESSOAL PRD.", "COMISSÃO", "CLIENTE", "SEGMENTO", "RESPONSÁVEL", "DATA DE CONCLUSÃO", "%", "DATA DE INÍCIO", "DATA DE INÍCIO (LINHA DE BASE)", "DATA DE CONCLUSÃO (LINHA DE BASE)", "FAT. PESSOAL GESTÃO", "COMISSÃO GESTÃO", "Nº EAP - ENTREGAS", "RESERVA 04", "RESERVA 05", "RESERVA 06", "RESERVA 07", "RESERVA 08", "RESERVA 09", "RESERVA 10", "VALOR", "TIPO DE ENTREGA", "ANO", "Código"]

@@ -11,3 +11,5 @@ requests==2.32.5
 PyYAML==6.0.3
 # extra da nuvem: o Claude-byte, o Claude-Metadata e o painel usam psycopg 3 (COPY)
 psycopg[binary]==3.2.12
+# Claude-Metadata: linhagem de coluna lida do SQL compilado do dbt (até a imagem ser refeita, a DAG instala em catalogo/_vendor)
+sqlglot==26.33.0

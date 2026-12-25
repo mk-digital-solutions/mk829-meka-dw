@@ -5,16 +5,25 @@ Faz duas coisas, idempotentes, ao fim de cada ciclo do pipeline (os marts são r
 passada e perdem o COMMENT ON):
 1. aplica COMMENT ON TABLE / COLUMN no DW para tudo que existe no catálogo;
 2. gera catalogo.json e a página estática (index.html) com tabelas, colunas, tipos, contagens,
-   linhagem e o que existe no banco sem descrição.
+   linhagem e o que existe no banco sem descrição;
+3. gera linhagem.json: a linhagem de tabela e de coluna, da fonte do Claude-byte até a Planilha de Gestão e o
+   Power BI (linhagem.py), compilando os modelos dbt num diretório temporário.
 
     python3 claudemetadata.py [--sem-comentarios] [--saida /srv/catalogo]
 """
 from __future__ import annotations
 
 import argparse
+import ast
 import html
 import json
 import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from urllib.parse import unquote, urlparse
 from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -25,6 +34,21 @@ from psycopg import sql
 
 BASE = Path(__file__).resolve().parent
 SCHEMAS_VISIVEIS = r"^(raw_|stg_|int_|mart_|public$)"
+VENDOR = BASE / "_vendor"          # sqlglot, quando a imagem ainda não o traz (fora do git)
+SQLGLOT = "sqlglot==26.33.0"
+DBT_PROJETO = Path(os.environ.get("DBT_PROJETO", "/opt/airflow/dags/dbt/meka-dw"))
+DBT_BIN = os.environ.get("DBT_BIN", "/home/airflow/.local/bin/dbt")
+DAG_GESTAO = Path(os.environ.get("DAG_GESTAO", "/opt/airflow/dags/sheets_planilha_gestao.py"))
+FONTES_YAML = Path(os.environ.get("CLAUDEBYTE_CONFIG", "/opt/airflow/claudebyte/fontes.yaml"))
+# Modelos que copiam um schema inteiro com DROP/CREATE no Jinja: não se compilam (a compilação executaria o DDL);
+# a regra deles (mesma tabela, mesma coluna) vale sobre o banco. Schemas conforme os vars das DAGs dbt_*.
+COPIAS = [
+    {"modelo": "planilhas_raw", "de": "public", "para": "raw_planilhas", "tipo": "direta", "excluir": r"[0-9a-f]{32}$"},
+    {"modelo": "planilhas_stg", "de": "raw_planilhas", "para": "stg_planilhas", "tipo": "transformada", "excluir": r"_BANCO_BI$"},
+    {"modelo": "planilhas_mart", "de": "stg_planilhas", "para": "mart_planilhas", "tipo": "direta"},
+    {"modelo": "flowup_mart", "de": "raw_flowup", "para": "mart_flowup", "tipo": "direta"},
+    {"modelo": "mmgp_mart", "de": "raw_mmgp", "para": "mart_mmgp", "tipo": "direta"},
+]
 
 
 def carregar_catalogo() -> dict[tuple[str, str], dict]:
@@ -143,9 +167,100 @@ def conceder_leitura(conn) -> None:
     conn.commit()
 
 
+# ======================================================================== linhagem
+def _garantir_sqlglot() -> None:
+    if VENDOR.exists():
+        sys.path.insert(0, str(VENDOR))
+    try:
+        import sqlglot  # noqa: F401
+    except ImportError:
+        r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--target", str(VENDOR), SQLGLOT],
+                           capture_output=True, text=True, timeout=300)
+        print("sqlglot instalado em _vendor" if r.returncode == 0 else f"sqlglot não instalou: {r.stderr[-300:]}")
+        sys.path.insert(0, str(VENDOR))
+
+
+def _modelos_com_ddl() -> list[str]:
+    # por caminho, nunca pelo nome nu: "planilhas_stg" casaria também a pasta e tiraria o fct_banco_bi
+    return sorted(f"path:{p.relative_to(DBT_PROJETO)}" for p in (DBT_PROJETO / "models").rglob("*.sql")
+                  if re.search(r"(?i)\b(create|drop)\s+table\b", p.read_text(encoding="utf-8", errors="ignore")))
+
+
+def compilar_dbt(conn) -> tuple[list[dict], list[str]]:
+    """dbt compile num diretório temporário (perfil montado do DW_PG_DSN e apagado no fim). Devolve os modelos
+    compilados (nome, relação, caminho, SQL) e os avisos."""
+    with conn.cursor() as cur:
+        cur.execute("""select distinct lower(substring(tablename from '(?i)mk[0-9]+')) from pg_tables
+                       where schemaname = 'raw_cronogramas' and tablename ~* '^mk[0-9]+_00___' order by 1""")
+        cronogramas = [r[0] for r in cur.fetchall()]
+    d = urlparse(os.environ["DW_PG_DSN"])
+    tmp = Path(tempfile.mkdtemp(prefix="linhagem-dbt-"))
+    try:
+        perfil = {"meka_dw_postgres": {"target": "dev", "outputs": {"dev": {
+            "type": "postgres", "host": d.hostname, "port": d.port or 5432, "user": unquote(d.username or ""),
+            "password": unquote(d.password or ""), "dbname": (d.path or "/postgres").lstrip("/"), "schema": "mart", "threads": 4}}}}
+        (tmp / "profiles.yml").write_text(yaml.safe_dump(perfil), encoding="utf-8")
+        (tmp / "profiles.yml").chmod(0o600)
+        ddl = _modelos_com_ddl()
+        cmd = [DBT_BIN, "compile", "--project-dir", str(DBT_PROJETO), "--profiles-dir", str(tmp),
+               "--target-path", str(tmp / "target"), "--log-path", str(tmp / "logs"), "--no-partial-parse", "--quiet",
+               "--vars", json.dumps({"cronogramas": cronogramas})]
+        if ddl:
+            cmd += ["--exclude", *ddl]
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=900, cwd=tmp)
+        avisos = ([f"modelos com DDL fora da compilação (linhagem pela regra): "
+                   f"{', '.join(Path(x).stem for x in ddl)}"] if ddl else [])
+        man = tmp / "target" / "manifest.json"
+        if r.returncode or not man.exists():
+            avisos.append(f"dbt compile falhou (código {r.returncode}): {(r.stdout + r.stderr)[-400:]}")
+            if not man.exists():
+                return [], avisos
+        nos = json.loads(man.read_text(encoding="utf-8"))["nodes"].values()
+        modelos = [{"modelo": n["name"], "relacao": f"{n['schema']}.{n['alias']}", "caminho": n.get("original_file_path"),
+                    "sql": n["compiled_code"]} for n in nos if n.get("resource_type") == "model" and n.get("compiled_code")]
+        return modelos, avisos
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def consumidores() -> dict:
+    """Planilha de Gestão lida da DAG (ABAS, MAPA_MANUAL, planilha padrão) + o que consumidores.yml declara."""
+    out = yaml.safe_load((BASE / "consumidores.yml").read_text(encoding="utf-8")) or {}
+    if DAG_GESTAO.exists():
+        vals = {}
+        for n in ast.parse(DAG_GESTAO.read_text(encoding="utf-8")).body:
+            if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name) and n.targets[0].id in (
+                    "ABAS", "MAPA_MANUAL", "SPREADSHEET_ID_PADRAO"):
+                vals[n.targets[0].id] = ast.literal_eval(n.value)
+        out["planilha_gestao"] = {
+            "spreadsheet_id": vals.get("SPREADSHEET_ID_PADRAO"), "dag": "sheets_planilha_gestao",
+            "abas": {k: list(v) for k, v in (vals.get("ABAS") or {}).items()}, "mapa_manual": vals.get("MAPA_MANUAL") or {},
+            "nota": "a DAG só grava com a Variable nuvem_escreve_planilha_gestao (corte)"}
+    return out
+
+
+def gerar_linhagem(conn, inv, saida: Path) -> dict:
+    _garantir_sqlglot()
+    sys.path.insert(0, str(BASE))
+    import linhagem
+    inventario = {f"{s}.{t}": [c["nome"] for c in info["colunas"]] for (s, t), info in inv.items()}
+    modelos, avisos = compilar_dbt(conn)
+    fontes = yaml.safe_load(FONTES_YAML.read_text(encoding="utf-8")) if FONTES_YAML.exists() else {}
+    agora = datetime.now(ZoneInfo("America/Recife")).strftime("%d/%m/%Y %H:%M")
+    g = linhagem.montar(inventario, modelos, fontes or {}, COPIAS, consumidores(), gerado_em=agora)
+    g["avisos"] = avisos + g["avisos"]
+    saida.mkdir(parents=True, exist_ok=True)
+    tmp = saida / "linhagem.json.tmp"
+    tmp.write_text(json.dumps(g, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    tmp.chmod(0o644)
+    tmp.replace(saida / "linhagem.json")
+    return g
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sem-comentarios", action="store_true")
+    ap.add_argument("--sem-linhagem", action="store_true")
     ap.add_argument("--saida", default=os.environ.get("CATALOGO_SAIDA", "/opt/airflow/catalogo-site"))
     a = ap.parse_args()
     cat = carregar_catalogo()
@@ -156,8 +271,18 @@ def main():
             nt, nc = aplicar_comentarios(conn, cat, inv)
             print(f"comentários: {nt} tabelas, {nc} colunas")
         conceder_leitura(conn)
+        falha = None
+        if not a.sem_linhagem:
+            try:
+                g = gerar_linhagem(conn, inv, Path(a.saida))
+                print(f"linhagem: {len(g['nos'])} nós, {len(g['arestas'])} arestas de tabela, "
+                      f"{len(g['arestas_coluna'])} de coluna; avisos: {g['avisos']}")
+            except Exception as e:  # noqa: BLE001 - a página e os comentários não dependem da linhagem
+                falha = f"{type(e).__name__}: {e}"
     gerar_pagina(cat, inv, Path(a.saida))
     print(f"página: {len(inv)} tabelas no banco, {len(cat)} documentadas, em {a.saida}")
+    if falha:  # comentários e página já feitos; a DAG fica vermelha para a linhagem velha não passar calada
+        raise SystemExit(f"linhagem falhou: {falha}")
 
 
 if __name__ == "__main__":

@@ -16,7 +16,7 @@ from airflow.sdk import dag, task
      max_active_runs=1, default_args={"retries": 1, "retry_delay": timedelta(minutes=2)},
      tags=["claudemetadata", "catalogo"])
 def claudemetadata_catalogo():
-    @task(execution_timeout=timedelta(minutes=10))
+    @task(execution_timeout=timedelta(minutes=20))   # dbt compile + sqlglot na primeira vez
     def aplicar() -> str:
         r = subprocess.run([sys.executable, "/opt/airflow/catalogo/claudemetadata.py"], capture_output=True, text=True)
         print(r.stdout)
