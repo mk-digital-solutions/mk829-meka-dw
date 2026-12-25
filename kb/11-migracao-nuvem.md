@@ -305,8 +305,10 @@ com `agiliza__listar_tipos_de_solicitacao(29)`.
 **Cibersegurança é segmento da Transformação Digital, não setor.** No organograma, o segmento de cyber
 saiu de Automação para Transformação Digital em nov/2026, acompanhando a gerência do Hugo; o Agiliza não
 refletia isso. Em 24/12/2026 foi criado o segmento **Cibersegurança (42)** dentro da Transformação Digital,
-responsável **Guilherme Henrique** (coordenador). O setor 33 "Cibersegurança" (líder Hugo Carvalho, que não
-coordena mais cyber) foi criado errado e ainda existe ([10 §E11](10-pendencias.md)).
+responsável **Guilherme Henrique** (coordenador). O setor 33 "Cibersegurança" foi criado errado. Como estava
+antes de ir para a lixeira (24/12/2026, autorizado pelo Hugo): setor de topo, sem pai, líder Hugo Carvalho
+(hugo.carvalho@, que não coordena mais cyber), descrição "IT/OT e Cibersegurança", nenhum segmento, nenhum
+tipo de solicitação e nenhuma solicitação visível ao Hugo.
 
 **Tipos de Cibersegurança: ainda não criados** ([10 §E11](10-pendencias.md)). Previstos no segmento 42,
 com SLA de 72 h e chegada a Hugo Fonsêca, Guilherme Henrique, Tiago Cavalcanti e Rafael Lira (o "Rafa
@@ -394,9 +396,11 @@ antes do catálogo) a constrói; o MCP dispara essa DAG na hora.
 **No gateway (24/12/2026, autorizado pelo Hugo às 20:25):** sistema `dw` criado e descoberto (cliente
 registrado), e cinco grupos, todos com a leitura do `dw`: "DW — admin" (escrita completa; Hugo, Dênis,
 Wollace, Vanessa, Guilherme), "DW — elevado" (escrita completa; Rafael Rocha, Ewerton, Igor, José
-Almeida), "DW — cybersegurança" (escrita completa; Hugo, Guilherme, Dênis), "DW — gestão" (só leitura por
-enquanto; Albert, Gideon) e "DW — leitura" (vazio). O DW confere o papel de novo em toda chamada, então a
-escrita completa do elevado não alcança as ferramentas de admin.
+Almeida), "DW — cybersegurança" (escrita completa; Hugo, Guilherme, Dênis), "DW — gestão" (leitura mais, desde 24/12 21:10,
+`claudebyte_cadastrar_fonte`, `claudebyte_rodar_fonte`, `dbt_propor_modelo`, `dbt_aprovar_proposta` e
+`dbt_recusar_proposta`, com o DW decidindo quem aprova o quê; Albert, Gideon) e "DW — leitura" (vazio). O DW confere o papel de novo em toda chamada, então a
+escrita completa do elevado não alcança as ferramentas de admin. O Hugo conectou o `dw` em Minhas conexões às
+21:03 de 24/12; o catálogo saiu com 38 ferramentas, 21 de leitura e 17 de escrita, como planejado.
 
 **Testes** (`nuvem/mcp/testes`, rodam no container): `test_governanca` (13 casos num banco descartável
 `mcp_teste`: última conta admin, só admin gere papéis, semente, auditoria só inclusão, validação, equipes,

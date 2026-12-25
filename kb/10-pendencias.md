@@ -161,11 +161,9 @@ ambiente, `env_var()`) e **rotacionar** o token, que não expira.
     solicitações visíveis ao Hugo, mas o cadastro de membro do Guilherme aponta para um "Cibersegurança"
     que não dá para saber se é o 33 ou o 42 (os dois têm o mesmo nome); não foi apagado. Ver [11 §Governança](11-migracao-nuvem.md#governança-de-acesso-pedidos-pelo-agiliza-24122026).
 12. **MCP do DW: o que falta (24/12/2026, ver [11 §MCP](11-migracao-nuvem.md#mcp-do-meka-dw-e-governança-de-acesso-24122026)).**
-    a) O Hugo conecta o `dw` em Minhas conexões do gateway e aceita o consentimento; depois disso,
-    `sistema_atualizar_ferramentas` e a conferência de que as leituras saíram como leitura. b) Só então o
-    grupo "DW — gestão" recebe as escritas dele uma a uma (`claudebyte_cadastrar_fonte`,
-    `claudebyte_rodar_fonte`, `dbt_propor_modelo`, `dbt_aprovar_proposta`, `dbt_recusar_proposta`), porque o
-    gateway só concede ferramenta que já está no catálogo. c) Mônica Bezerra e Maria Vitória Lima têm papel
+    a) e b) resolvidos em 24/12/2026: conexão do Hugo às 21:03, catálogo com 38 ferramentas (21 leitura,
+    17 escrita) e as escritas da gestão concedidas ao grupo "DW — gestão" (ver [11](11-migracao-nuvem.md)).
+    Falta uma chamada de ponta a ponta pelo gateway, feita por uma sessão nova (a atual não recarrega o catálogo). c) Mônica Bezerra e Maria Vitória Lima têm papel
     no DW mas não têm conta no gateway: entram nos grupos depois do primeiro login. d) Limite de chamadas
     por minuto do sistema `dw` no gateway: só pela tela Conexões (o servidor já limita 120 por minuto por
     pessoa). e) A Vanessa decide em 28/12/2026 se a gestão continua com validação, com validador interno
