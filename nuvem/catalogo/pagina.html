@@ -5,50 +5,103 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Claude-Metadata · Catálogo do Meka DW</title>
 <link rel="icon" href="favicon-claudemetadata.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root { --tinta:#1d2733; --suave:#5d6b7a; --linha:#e3e7ec; --fundo:#f6f8fa; --marca:#c8102e; --barro:#d97757; }
+  :root { --tinta:#1d2733; --suave:#5d6b7a; --linha:#e3e7ec; --fundo:#f6f8fa; --marca:#c8102e; --barro:#d97757;
+          --raw:#8a6d3b; --stg:#2f6f9f; --int:#6a4c93; --mart:#1f7a4d; --fonte:#b45309; --cons:#c8102e; --alvo:#fdf1ec; color-scheme: light; }
   * { box-sizing:border-box; }
-  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--tinta); background:var(--fundo); }
-  header { display:flex; align-items:center; gap:14px; padding:14px 24px; background:#fff; border-bottom:1px solid var(--linha); position:sticky; top:0; z-index:2; }
+  body { margin:0; font:15px/1.5 "Mulish", system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--tinta); background:var(--fundo); }
+  header { display:flex; align-items:center; gap:14px; padding:14px 24px; background:#fff; border-bottom:1px solid var(--linha); position:sticky; top:0; z-index:5; flex-wrap:wrap; }
   header img { width:40px; height:40px; }
-  header h1 { font-size:18px; margin:0; }
+  header h1 { font-size:18px; margin:0; font-weight:800; }
   header small { color:var(--suave); display:block; font-weight:400; font-size:12px; }
-  header input { margin-left:auto; width:min(420px,45vw); padding:8px 12px; border:1px solid var(--linha); border-radius:8px; font:inherit; }
+  header input { margin-left:auto; width:min(420px,100%); padding:8px 12px; border:1px solid var(--linha); border-radius:8px; font:inherit; }
   nav { display:flex; gap:6px; flex-wrap:wrap; padding:10px 24px; }
-  nav button { border:1px solid var(--linha); background:#fff; border-radius:999px; padding:4px 12px; font:inherit; font-size:13px; cursor:pointer; }
-  nav button.ativo { background:var(--tinta); color:#fff; border-color:var(--tinta); }
-  main { display:grid; grid-template-columns:minmax(260px,340px) 1fr; gap:16px; padding:0 24px 24px; }
+  button { font:inherit; }
+  nav button, .seg button { border:1px solid var(--linha); background:#fff; border-radius:999px; padding:4px 12px; font-size:13px; cursor:pointer; color:var(--tinta); }
+  nav button.ativo, .seg button.ativo { background:var(--tinta); color:#fff; border-color:var(--tinta); }
+  main { display:grid; grid-template-columns:minmax(240px,320px) minmax(0,1fr); gap:16px; padding:0 24px 24px; }
   #lista { background:#fff; border:1px solid var(--linha); border-radius:10px; max-height:calc(100vh - 150px); overflow:auto; }
-  #lista div { padding:8px 12px; border-bottom:1px solid var(--linha); cursor:pointer; }
-  #lista div:hover, #lista div.sel { background:#fdf1ec; }
+  #lista > div { padding:8px 12px; border-bottom:1px solid var(--linha); cursor:pointer; overflow-wrap:anywhere; }
+  #lista > div:hover, #lista > div.sel { background:var(--alvo); }
   #lista .s { color:var(--suave); font-size:12px; }
-  .tag { display:inline-block; font-size:11px; padding:1px 7px; border-radius:999px; background:#eef1f4; color:var(--suave); margin-left:4px; }
+  .tag { display:inline-block; font-size:12px; padding:1px 7px; border-radius:999px; background:#eef1f4; color:var(--suave); margin-left:4px; font-weight:600; white-space:nowrap; }
   .tag.t1 { background:#fde3e6; color:var(--marca); }
   .tag.sem { background:#fff4d6; color:#8a6100; }
-  #det { background:#fff; border:1px solid var(--linha); border-radius:10px; padding:18px 22px; min-height:300px; }
-  #det h2 { margin:0 0 4px; font-size:20px; }
-  #det .meta { color:var(--suave); font-size:13px; margin-bottom:12px; }
+  .tag.ex { background:#e3f4ea; color:var(--mart); }
+  .tag.inf { background:#fff4d6; color:#8a6100; }
+  .tag.tr { background:#efe9f7; color:var(--int); }
+  #det { background:#fff; border:1px solid var(--linha); border-radius:10px; padding:18px 22px; min-height:300px; min-width:0; }
+  #det h2 { margin:0 0 4px; font-size:20px; overflow-wrap:anywhere; font-weight:800; }
+  #det .meta { color:var(--suave); font-size:13px; margin-bottom:12px; overflow-wrap:anywhere; }
+  .abas { display:flex; gap:4px; border-bottom:1px solid var(--linha); margin:12px 0 14px; }
+  .abas button { border:0; background:none; padding:8px 12px; cursor:pointer; color:var(--suave); font-weight:700; border-bottom:2px solid transparent; }
+  .abas button.ativo { color:var(--tinta); border-bottom-color:var(--barro); }
+  .tabwrap { overflow-x:auto; }
   table { border-collapse:collapse; width:100%; font-size:14px; }
   th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--linha); vertical-align:top; }
-  th { color:var(--suave); font-weight:600; font-size:12px; }
+  th { color:var(--suave); font-weight:700; font-size:12px; }
+  td code { overflow-wrap:anywhere; }
+  tr.col-lin { cursor:pointer; } tr.col-lin:hover { background:var(--alvo); }
   code { font-size:13px; background:#f1f3f5; padding:1px 5px; border-radius:4px; }
-  .lin { margin-top:18px; font-size:14px; }
-  .lin li { margin:2px 0; }
   footer { color:var(--suave); font-size:12px; padding:0 24px 18px; }
+  /* linhagem */
+  .barra { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:10px; font-size:13px; color:var(--suave); }
+  .seg { display:inline-flex; gap:4px; }
+  .legenda { display:flex; gap:10px; flex-wrap:wrap; font-size:12px; color:var(--suave); margin-bottom:10px; }
+  .legenda i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:4px; vertical-align:-1px; }
+  .grafo-wrap { position:relative; overflow:auto; border:1px solid var(--linha); border-radius:10px; background:#fbfcfd; max-height:70vh; }
+  .grafo { position:relative; display:flex; gap:56px; padding:16px; align-items:flex-start; width:max-content; min-width:100%; }
+  .grafo svg { position:absolute; left:0; top:0; pointer-events:none; overflow:visible; }
+  .camada { display:flex; flex-direction:column; gap:12px; width:250px; flex:0 0 250px; }
+  .camada > .titulo { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--suave); font-weight:800; }
+  .no { background:#fff; border:1px solid var(--linha); border-left:4px solid var(--c, var(--suave)); border-radius:8px; font-size:12.5px; position:relative; z-index:1; }
+  .no.centro { box-shadow:0 0 0 2px var(--barro); }
+  .no.apagado { opacity:.35; }
+  .no .cab { padding:6px 8px; border-bottom:1px solid var(--linha); cursor:pointer; overflow-wrap:anywhere; }
+  .no .cab b { font-weight:800; }
+  .no .cab .s { color:var(--suave); font-size:12px; display:block; }
+  .no .cab a { color:var(--stg); }
+  .no ul { list-style:none; margin:0; padding:2px 0; }
+  .no li { padding:1px 8px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .no li:hover { background:#f1f3f5; }
+  .no li.on { background:#fde7dd; font-weight:700; }
+  .no li.on.inf { background:#fff4d6; }
+  .no li.foco { outline:2px solid var(--barro); outline-offset:-2px; }
+  .no li.mais { color:var(--stg); font-style:italic; }
+  .no[data-tipo="fonte"] { --c:var(--fonte); } .no[data-tipo="raw"], .no[data-tipo="public"] { --c:var(--raw); }
+  .no[data-tipo="stg"] { --c:var(--stg); } .no[data-tipo="int"] { --c:var(--int); } .no[data-tipo="mart"] { --c:var(--mart); }
+  .no[data-tipo="consumidor"] { --c:var(--cons); } .no[data-tipo="contrib"] { --c:var(--barro); }
+  #caminho { margin-top:14px; font-size:13.5px; }
+  #caminho h3 { font-size:15px; margin:0 0 6px; font-weight:800; }
+  #caminho ol { margin:0; padding-left:20px; }
+  #caminho li { margin:3px 0; overflow-wrap:anywhere; }
+  .aviso { color:#8a6100; background:#fff8e6; border:1px solid #f3e2b3; padding:6px 10px; border-radius:8px; font-size:12.5px; margin:8px 0; }
+  @media (max-width: 820px) {
+    header { padding:10px 14px; } nav { padding:8px 14px; } footer { padding:0 14px 14px; }
+    main { grid-template-columns:1fr; padding:0 14px 14px; }
+    #lista { max-height:36vh; }
+    #det { padding:14px; }
+    .camada { width:210px; flex-basis:210px; } .grafo { gap:40px; }
+  }
 </style>
 </head>
 <body>
 <header>
   <img src="claudemetadata.svg" alt="">
   <h1>Claude-Metadata<small>Catálogo do Meka DW · <span id="gerado"></span></small></h1>
-  <input id="busca" placeholder="Buscar tabela, coluna ou descrição" autocomplete="off">
+  <input id="busca" placeholder="Buscar tabela, coluna ou descrição" autocomplete="off" aria-label="Buscar">
 </header>
 <nav id="filtros"></nav>
 <main>
   <section id="lista"></section>
   <section id="det"><p style="color:var(--suave)">Escolha uma tabela à esquerda.</p></section>
 </main>
-<footer>Fonte: <code>nuvem/catalogo/tabelas/*.yml</code> no repositório mk829-meka-dw. Descrições aplicadas no banco como <code>COMMENT ON</code> ao fim de cada ciclo. Também em <a href="catalogo.json">catalogo.json</a>.</footer>
+<footer>Fonte: <code>nuvem/catalogo/tabelas/*.yml</code> no repositório mk829-meka-dw. Descrições aplicadas no banco como <code>COMMENT ON</code> ao fim de cada ciclo.
+  Linhagem regenerada no fim de cada <code>pipeline_transformacao</code> (SQL compilado do dbt, fontes do Claude-byte, DAG da Planilha de Gestão).
+  Também em <a href="catalogo.json">catalogo.json</a> e <a href="linhagem.json">linhagem.json</a>.</footer>
 <script>
 const D = /*DADOS*/null;
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -56,10 +109,11 @@ const fmt = n => n == null ? "" : Number(n).toLocaleString("pt-BR");
 const tam = b => b == null ? "" : b > 1e9 ? (b/1e9).toFixed(1)+" GB" : b > 1e6 ? (b/1e6).toFixed(1)+" MB" : (b/1e3).toFixed(0)+" kB";
 document.getElementById("gerado").textContent = "atualizado em " + D.gerado_em;
 const camada = t => t.schema.split("_")[0];
-let filtro = "mart", sel = null;
+let filtro = "mart", sel = null, aba = "colunas";
 const camadas = ["mart","int","stg","raw","public","todas"];
 const nav = document.getElementById("filtros");
 camadas.forEach(c => { const b = document.createElement("button"); b.textContent = c; b.onclick = () => { filtro = c; desenhar(); }; nav.appendChild(b); });
+const idxTabela = new Map(D.tabelas.map((t, i) => [t.schema + "." + t.tabela, i]));
 function bate(t, q) {
   if (!q) return true;
   q = q.toLowerCase();
@@ -69,17 +123,22 @@ function bate(t, q) {
 function desenhar() {
   [...nav.children].forEach(b => b.classList.toggle("ativo", b.textContent === filtro));
   const q = document.getElementById("busca").value.trim();
-  const ts = D.tabelas.filter(t => (filtro === "todas" || camada(t) === filtro) && bate(t, q));
+  const ts = D.tabelas.filter(t => (filtro === "todas" || camada(t) === filtro) && bate(t, q)).slice(0, 600);
   const l = document.getElementById("lista");
-  l.innerHTML = ts.map((t, i) => `<div data-i="${D.tabelas.indexOf(t)}" class="${sel === D.tabelas.indexOf(t) ? "sel" : ""}">
+  l.innerHTML = ts.map(t => { const i = D.tabelas.indexOf(t); return `<div data-i="${i}" class="${sel === i ? "sel" : ""}">
     ${esc(t.tabela)}${t.tier === "Tier1" ? '<span class="tag t1">Tier1</span>' : ""}${!t.descricao ? '<span class="tag sem">sem descrição</span>' : ""}
-    <div class="s" style="padding:0;border:0">${esc(t.schema)} · ${t.colunas.length} colunas${t.linhas_estimadas != null ? " · ~" + fmt(t.linhas_estimadas) + " linhas" : ""}</div></div>`).join("")
+    <div class="s" style="padding:0;border:0">${esc(t.schema)} · ${t.colunas.length} colunas${t.linhas_estimadas != null ? " · ~" + fmt(t.linhas_estimadas) + " linhas" : ""}</div></div>`; }).join("")
     || '<p style="padding:12px;color:var(--suave)">Nada encontrado.</p>';
-  l.querySelectorAll(":scope > div").forEach(d => d.onclick = () => { sel = +d.dataset.i; detalhe(); desenhar(); });
+  l.querySelectorAll(":scope > div").forEach(d => d.onclick = () => abrir(+d.dataset.i));
+}
+function abrir(i, novaAba) {
+  sel = i; if (novaAba) aba = novaAba;
+  const t = D.tabelas[i];
+  history.replaceState(null, "", "#" + encodeURIComponent(t.schema + "." + t.tabela) + (aba === "linhagem" ? "/linhagem" : ""));
+  detalhe(); desenhar();
 }
 function detalhe() {
   const t = D.tabelas[sel], fq = t.schema + "." + t.tabela;
-  const lin = D.linhagem.filter(e => [e.de, e.para].some(x => x.includes(fq) || x.includes(t.schema + ".<")));
   document.getElementById("det").innerHTML = `
     <h2>${esc(t.tabela)}</h2>
     <div class="meta"><code>${esc(fq)}</code>${t.tier ? ' <span class="tag ' + (t.tier === "Tier1" ? "t1" : "") + '">' + esc(t.tier) + "</span>" : ""}
@@ -87,13 +146,239 @@ function detalhe() {
       ${t.linhas_estimadas != null ? " · ~" + fmt(t.linhas_estimadas) + " linhas · " + tam(t.bytes) : ""}
       ${t.ausente_no_banco ? ' <span class="tag sem">documentada, ainda não existe no banco</span>' : ""}</div>
     <p>${esc(t.descricao) || '<span style="color:var(--suave)">Sem descrição no catálogo.</span>'}</p>
-    <table><thead><tr><th>#</th><th>coluna</th><th>tipo</th><th>descrição</th></tr></thead><tbody>
-    ${t.colunas.map((c, i) => `<tr><td>${i + 1}</td><td><code>${esc(c.nome)}</code></td><td>${esc(c.tipo)}</td><td>${esc(c.descricao)}</td></tr>`).join("")}
-    </tbody></table>
-    ${lin.length ? '<div class="lin"><strong>Linhagem</strong><ul>' + lin.map(e => `<li><code>${esc(e.de)}</code> → <code>${esc(e.para)}</code> <span class="s" style="color:var(--suave)">(${esc(e.por)})</span></li>`).join("") + "</ul></div>" : ""}`;
+    <div class="abas" role="tablist"><button data-a="colunas">Colunas</button><button data-a="linhagem">Linhagem</button></div>
+    <div id="conteudo"></div>`;
+  document.querySelectorAll(".abas button").forEach(b => { b.classList.toggle("ativo", b.dataset.a === aba); b.onclick = () => abrir(sel, b.dataset.a); });
+  if (aba === "colunas") {
+    document.getElementById("conteudo").innerHTML = `<div class="tabwrap"><table><thead><tr><th>#</th><th>coluna</th><th>tipo</th><th>descrição</th></tr></thead><tbody>
+    ${t.colunas.map((c, i) => `<tr class="col-lin" data-c="${esc(c.nome)}" title="Ver a linhagem desta coluna"><td>${i + 1}</td><td><code>${esc(c.nome)}</code></td><td>${esc(c.tipo)}</td><td>${esc(c.descricao)}</td></tr>`).join("")}
+    </tbody></table></div>`;
+    document.querySelectorAll("tr.col-lin").forEach(tr => tr.onclick = () => { L.fixa = {no: fq, col: tr.dataset.c}; abrir(sel, "linhagem"); });
+  } else linhagemDe(fq);
 }
+
+/* ============================================================ linhagem */
+const L = { g: null, carregando: null, dir: "ambas", airbyte: false, fixa: null, hover: null, abertos: new Set() };
+function carregar() {
+  if (L.g) return Promise.resolve(L.g);
+  if (!L.carregando) L.carregando = fetch("linhagem.json", {cache: "no-cache"}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(g => {
+    const tf = new Map(), tt = new Map(), cf = new Map(), ct = new Map(), push = (m, k, v) => { (m.get(k) || m.set(k, []).get(k)).push(v); };
+    g.arestas.forEach(a => { push(tf, a.de, a); push(tt, a.para, a); });
+    g.arestas_coluna.forEach(c => { push(cf, c[0] + "\u0000" + c[1], c); push(ct, c[2] + "\u0000" + c[3], c); });
+    Object.assign(g, {tf, tt, cf, ct}); L.g = g; return g;
+  });
+  return L.carregando;
+}
+const NOMES = {fonte: "Fonte (Claude-byte)", public: "Chegada (public)", raw: "raw", stg: "stg", int: "int", mart: "mart", contrib: "contribuição", consumidor: "Consumidor", outro: "outro"};
+function bfsTabela(g, centro, dir) {
+  const dist = new Map([[centro, 0]]), arestas = [];
+  for (const s of ["tras", "frente"]) {
+    if (dir !== "ambas" && dir !== s) continue;
+    const fila = [centro], vistos = new Set([centro]);
+    while (fila.length) {
+      const at = fila.shift(), d = dist.get(at);
+      for (const a of ((s === "tras" ? g.tt : g.tf).get(at) || [])) {
+        const v = s === "tras" ? a.de : a.para; arestas.push(a);
+        if (!vistos.has(v)) { vistos.add(v); if (!dist.has(v)) dist.set(v, s === "tras" ? d - 1 : d + 1); fila.push(v); }
+      }
+    }
+  }
+  return {dist, arestas};
+}
+function bfsColuna(g, no, col) {
+  // devolve Map "no\0col" -> {exata, tipo, dist, de} para trás (dist<0) e para frente (dist>0)
+  const out = new Map([[no + "\u0000" + col, {exata: true, tipo: "direta", dist: 0}]]), arestas = [];
+  for (const s of ["tras", "frente"]) {
+    const fila = [[no, col, 0, true, "direta"]], vistos = new Set([no + "\u0000" + col]);
+    while (fila.length) {
+      const [n, c, d, ex, tp] = fila.shift();
+      for (const e of ((s === "tras" ? g.ct : g.cf).get(n + "\u0000" + c) || [])) {
+        const vn = s === "tras" ? e[0] : e[2], vc = s === "tras" ? e[1] : e[3], k = vn + "\u0000" + vc;
+        arestas.push(e);
+        if (vistos.has(k)) continue; vistos.add(k);
+        const nex = ex && e[5], ntp = (tp === "transformada" || e[4] === "transformada") ? "transformada" : "direta", nd = s === "tras" ? d - 1 : d + 1;
+        if (!out.has(k)) out.set(k, {exata: nex, tipo: ntp, dist: nd});
+        fila.push([vn, vc, nd, nex, ntp]);
+      }
+    }
+  }
+  return {mapa: out, arestas};
+}
+function linhagemDe(fq) {
+  const alvo = document.getElementById("conteudo");
+  alvo.innerHTML = '<p style="color:var(--suave)">Carregando a linhagem…</p>';
+  carregar().then(g => montarGrafo(g, fq)).catch(e => { alvo.innerHTML = `<div class="aviso">A linhagem ainda não foi gerada (${esc(e.message)}). Ela sai na próxima passada da DAG claudemetadata_catalogo.</div>`; });
+}
+function montarGrafo(g, fq) {
+  const alvo = document.getElementById("conteudo");
+  if (!g.nos[fq]) { alvo.innerHTML = '<div class="aviso">Esta tabela não aparece na linhagem (nada entra nem sai dela pelos caminhos conhecidos).</div>'; return; }
+  const {dist, arestas} = bfsTabela(g, fq, L.dir);
+  // agrupa tabelas irmãs (mesmo grupo, mesma distância) quando passam de 3
+  const porChave = new Map();
+  for (const [id, d] of dist) { const k = d + "|" + g.nos[id].grupo; (porChave.get(k) || porChave.set(k, []).get(k)).push(id); }
+  const caixa = new Map(), caixas = [];
+  for (const [k, ids] of porChave) {
+    const d = +k.split("|")[0], grupo = k.slice(k.indexOf("|") + 1);
+    if (ids.length > 3 && !L.abertos.has(k)) {
+      const cols = []; const vc = new Set();
+      ids.forEach(id => (g.nos[id].colunas || []).forEach(c => { if (!vc.has(c)) { vc.add(c); cols.push(c); } }));
+      const cx = {chave: "g:" + k, d, ids, grupo, tipo: g.nos[ids[0]].tipo, colunas: cols, rotulo: grupo, chaveGrupo: k};
+      caixas.push(cx); ids.forEach(id => caixa.set(id, cx));
+    } else ids.forEach(id => { const n = g.nos[id]; const cx = {chave: id, d, ids: [id], tipo: n.tipo, colunas: n.colunas || [], rotulo: n.rotulo, no: n, chaveGrupo: ids.length > 3 ? k : null}; caixas.push(cx); caixa.set(id, cx); });
+  }
+  const ds = [...new Set(caixas.map(c => c.d))].sort((a, b) => a - b);
+  const exatas = arestas.filter(a => a.exata).length;
+  alvo.innerHTML = `
+    <div class="barra"><span class="seg" id="dir">${[["tras","Para trás"],["ambas","Ambas"],["frente","Para frente"]].map(([v, r]) => `<button data-v="${v}" class="${L.dir === v ? "ativo" : ""}">${r}</button>`).join("")}</span>
+      <label><input type="checkbox" id="airbyte" ${L.airbyte ? "checked" : ""}> colunas _airbyte</label>
+      <span>${dist.size} tabelas · ${new Set(arestas.map(a => a.de + ">" + a.para)).size} ligações (${exatas ? "exatas e " : ""}${arestas.some(a => !a.exata) ? "algumas inferidas" : "todas exatas"})</span></div>
+    <div class="legenda">${["fonte","raw","stg","int","mart","consumidor"].map(t => `<span><i style="background:var(--${t === "consumidor" ? "cons" : t})"></i>${NOMES[t]}</span>`).join("")}
+      <span>· passe o mouse numa coluna para ver o caminho dela; clique para fixar</span></div>
+    <div class="grafo-wrap" id="gw"><div class="grafo" id="grafo"><svg id="linhas"></svg>
+      ${ds.map(d => `<div class="camada"><div class="titulo">${d === 0 ? "esta tabela" : (d < 0 ? (-d) + " passo" + (d < -1 ? "s" : "") + " antes" : d + " passo" + (d > 1 ? "s" : "") + " depois")}</div>
+        ${caixas.filter(c => c.d === d).sort((a, b) => a.rotulo.localeCompare(b.rotulo)).map(c => caixaHtml(c, fq)).join("")}</div>`).join("")}
+    </div></div>
+    <div id="caminho"></div>
+    <p style="color:var(--suave);font-size:12px;margin-top:10px">Gerada em ${esc(g.gerado_em)}. <span class="tag ex">exata</span> lida do SQL compilado do dbt, da regra do Claude-byte ou da DAG;
+      <span class="tag inf">inferida</span> casada pelo nome; <span class="tag tr">transformada</span> quando a coluna passa por regra ou conta.
+      ${g.avisos && g.avisos.length ? "<br>Observações da geração: " + g.avisos.map(esc).join("; ") : ""}</p>`;
+  L.cena = {g, fq, caixas, caixa, arestas};
+  document.querySelectorAll("#dir button").forEach(b => b.onclick = () => { L.dir = b.dataset.v; montarGrafo(g, fq); });
+  document.getElementById("airbyte").onchange = e => { L.airbyte = e.target.checked; montarGrafo(g, fq); };
+  const gr = document.getElementById("grafo");
+  gr.addEventListener("mouseover", e => { const li = e.target.closest("li[data-col]"); if (li && !L.fixa) { L.hover = {no: li.dataset.no, col: li.dataset.col}; realcar(); } });
+  gr.addEventListener("mouseleave", () => { if (!L.fixa && L.hover) { L.hover = null; realcar(); } });
+  gr.addEventListener("click", e => {
+    const li = e.target.closest("li");
+    if (li && li.dataset.col) { const v = {no: li.dataset.no, col: li.dataset.col}; L.fixa = (L.fixa && L.fixa.no === v.no && L.fixa.col === v.col) ? null : v; L.hover = null; realcar(); return; }
+    const cab = e.target.closest(".cab");
+    if (cab && !e.target.closest("a")) {
+      const n = cab.parentElement;
+      if (n.dataset.grupo) { L.abertos.has(n.dataset.grupo) ? L.abertos.delete(n.dataset.grupo) : L.abertos.add(n.dataset.grupo); montarGrafo(g, fq); return; }
+      const i = idxTabela.get(n.dataset.id); if (i != null && n.dataset.id !== fq) { L.fixa = null; abrir(i, "linhagem"); }
+    }
+  });
+  realcar();
+  const gw = document.getElementById("gw");
+  gw.scrollLeft = Math.max(0, (gr.querySelector(".no.centro")?.offsetLeft || 0) - (gw.clientWidth < 600 ? 16 : 260));
+}
+const TODAS = new Set();
+function caixaHtml(c, fq) {
+  const g = L.cena ? L.cena.g : L.g, n = c.no, grupo = c.ids.length > 1;
+  const ref = c.chave;
+  let cols = c.colunas.filter(x => L.airbyte || !/^_airbyte_/.test(x));
+  const lim = TODAS.has(ref) ? 9999 : 12;
+  const ctx = colunasNoContexto(c);
+  const visiveis = cols.filter((x, i) => i < lim || ctx.has(x));
+  const resto = cols.length - visiveis.length;
+  const noRef = grupo ? c.ids : [c.ids[0]];
+  const cab = grupo
+    ? `<b>${esc(c.rotulo)}</b><span class="s">${c.ids.length} tabelas parecidas · clique para abrir uma a uma</span>`
+    : `<b>${esc(n.rotulo)}</b>${n.sistema ? `<span class="s">${esc(n.sistema)}${n.aba ? " · aba " + esc(n.aba) : ""}${n.ativa === false ? " · desativada" : ""}</span>` : (n.modelo ? `<span class="s">dbt: ${esc(n.modelo)}</span>` : "")}
+       ${n.url ? `<span class="s"><a href="${esc(n.url)}" target="_blank" rel="noopener">abrir a planilha</a></span>` : ""}
+       ${c.chaveGrupo ? `<span class="s"><a href="#" data-fecha="${esc(c.chaveGrupo)}">agrupar de novo</a></span>` : ""}`;
+  return `<div class="no${c.ids.includes(fq) ? " centro" : ""}" data-tipo="${esc(c.tipo)}" data-ref="${esc(ref)}" ${grupo ? `data-grupo="${esc(c.chaveGrupo)}"` : `data-id="${esc(c.ids[0])}"`}>
+    <div class="cab" title="${grupo ? "Mostrar cada tabela" : (idxTabela.has(c.ids[0]) ? "Centralizar nesta tabela" : "")}">${cab}</div>
+    <ul>${visiveis.map(x => `<li data-no="${esc(ref)}" data-col="${esc(x)}" title="${esc(x)}">${esc(x)}</li>`).join("")}
+    ${resto > 0 ? `<li class="mais" data-ref="${esc(ref)}">+ ${resto} colunas</li>` : ""}</ul></div>`;
+}
+function colunasNoContexto(c) {
+  const s = new Set(), at = L.fixa || L.hover;
+  if (!at || !L.cena || !L.cena.mapaCols) return s;
+  for (const id of c.ids) for (const x of (L.cena.g.nos[id].colunas || [])) if (L.cena.mapaCols.has(id + "\u0000" + x)) s.add(x);
+  return s;
+}
+document.addEventListener("click", e => {
+  const a = e.target.closest("a[data-fecha]"); if (a) { e.preventDefault(); L.abertos.delete(a.dataset.fecha); montarGrafo(L.cena.g, L.cena.fq); }
+  const m = e.target.closest("li.mais"); if (m) { TODAS.add(m.dataset.ref); montarGrafo(L.cena.g, L.cena.fq); }
+});
+function realcar() {
+  const {g, caixas, caixa, fq} = L.cena, at = L.fixa || L.hover;
+  let mapa = null, arestasCol = [];
+  if (at) {
+    // a coluna pode estar numa caixa agrupada: parte de todas as tabelas do grupo que têm a coluna
+    const cx = caixas.find(c => c.chave === at.no) || caixa.get(at.no);
+    const partidas = cx ? cx.ids.filter(id => (g.nos[id].colunas || []).includes(at.col)) : [at.no];
+    mapa = new Map();
+    for (const p of partidas) { const r = bfsColuna(g, p, at.col); r.mapa.forEach((v, k) => { const o = mapa.get(k); if (!o || (!o.exata && v.exata)) mapa.set(k, v); }); arestasCol.push(...r.arestas); }
+  }
+  const antes = L.cena.mapaCols;
+  L.cena.mapaCols = mapa;
+  // colunas fora do limite que entram no caminho: redesenha as caixas
+  if (mapa && (!antes || antes.size !== mapa.size)) {
+    const precisa = caixas.some(c => { const ctx = colunasNoContexto(c); return [...ctx].some(x => !document.querySelector(`.no[data-ref="${CSS.escape(c.chave)}"] li[data-col="${CSS.escape(x)}"]`)); });
+    if (precisa) caixas.forEach(c => { const el = document.querySelector(`.no[data-ref="${CSS.escape(c.chave)}"]`); if (el) el.outerHTML = caixaHtml(c, fq); });
+  }
+  document.querySelectorAll("#grafo .no").forEach(el => {
+    const c = caixas.find(x => x.chave === el.dataset.ref);
+    let alguma = false;
+    el.querySelectorAll("li[data-col]").forEach(li => {
+      const col = li.dataset.col; let v = null;
+      if (mapa) for (const id of c.ids) { const r = mapa.get(id + "\u0000" + col); if (r && (!v || (!v.exata && r.exata))) v = r; }
+      li.classList.toggle("on", !!v); li.classList.toggle("inf", !!v && !v.exata);
+      li.classList.toggle("foco", !!at && el.dataset.ref === at.no && col === at.col);
+      if (v) alguma = true;
+    });
+    el.classList.toggle("apagado", !!mapa && !alguma);
+  });
+  desenharLinhas(mapa, arestasCol);
+  caminho(at, mapa);
+}
+function centro(el, gr, lado) {
+  const r = el.getBoundingClientRect(), b = gr.getBoundingClientRect();
+  return {x: (lado === "d" ? r.right : r.left) - b.left, y: r.top + r.height / 2 - b.top};
+}
+function desenharLinhas(mapa, arestasCol) {
+  const gr = document.getElementById("grafo"), svg = document.getElementById("linhas");
+  if (!gr) return;
+  svg.setAttribute("width", gr.scrollWidth); svg.setAttribute("height", gr.scrollHeight);
+  const {caixa, arestas} = L.cena, partes = [], feitos = new Set();
+  const curva = (a, b, cor, larg, tracejado) => {
+    const dx = Math.max(30, (b.x - a.x) / 2);
+    partes.push(`<path d="M${a.x},${a.y} C${a.x + dx},${a.y} ${b.x - dx},${b.y} ${b.x},${b.y}" fill="none" stroke="${cor}" stroke-width="${larg}" ${tracejado ? 'stroke-dasharray="5 4"' : ""} opacity=".85"/>`);
+  };
+  const elDe = cx => gr.querySelector(`.no[data-ref="${CSS.escape(cx.chave)}"]`);
+  if (!mapa) {
+    for (const a of arestas) {
+      const ca = caixa.get(a.de), cb = caixa.get(a.para); if (!ca || !cb || ca === cb) continue;
+      const k = ca.chave + ">" + cb.chave; if (feitos.has(k)) continue; feitos.add(k);
+      const ea = elDe(ca), eb = elDe(cb); if (!ea || !eb) continue;
+      const [esq, dir] = ca.d <= cb.d ? [ea, eb] : [eb, ea];
+      curva(centro(esq.querySelector(".cab"), gr, "d"), centro(dir.querySelector(".cab"), gr, "e"), a.exata ? "#9aa7b4" : "#d9b45a", 1.5, !a.exata);
+    }
+  } else {
+    for (const e of arestasCol) {
+      const ca = caixa.get(e[0]), cb = caixa.get(e[2]); if (!ca || !cb || ca === cb) continue;
+      const k = ca.chave + "\u0000" + e[1] + ">" + cb.chave + "\u0000" + e[3]; if (feitos.has(k)) continue; feitos.add(k);
+      const la = elDe(ca)?.querySelector(`li[data-col="${CSS.escape(e[1])}"]`), lb = elDe(cb)?.querySelector(`li[data-col="${CSS.escape(e[3])}"]`);
+      if (!la || !lb) continue;
+      curva(centro(la, gr, "d"), centro(lb, gr, "e"), e[5] ? "#d97757" : "#d9b45a", 2, !e[5]);
+    }
+  }
+  svg.innerHTML = partes.join("");
+}
+function caminho(at, mapa) {
+  const el = document.getElementById("caminho"); if (!el) return;
+  if (!at) { el.innerHTML = ""; return; }
+  const {g, caixas} = L.cena, linhas = [];
+  mapa.forEach((v, k) => { const [no, col] = k.split("\u0000"); linhas.push({no, col, ...v}); });
+  const agrup = new Map();
+  for (const x of linhas) { const gk = x.dist + "|" + (g.nos[x.no]?.grupo || x.no) + "|" + x.col; const o = agrup.get(gk) || {...x, n: 0, exata: true}; o.n++; o.exata = o.exata && x.exata; if (x.tipo === "transformada") o.tipo = "transformada"; agrup.set(gk, o); }
+  const lista = [...agrup.values()].sort((a, b) => a.dist - b.dist);
+  const item = x => `<li>${x.dist === 0 ? "<b>esta coluna</b> " : ""}<code>${esc(x.col)}</code> em ${esc(x.n > 1 ? (g.nos[x.no]?.grupo || x.no) + " (" + x.n + " tabelas)" : (g.nos[x.no]?.rotulo || x.no))}
+    ${x.dist ? `<span class="tag ${x.exata ? "ex" : "inf"}">${x.exata ? "exata" : "inferida"}</span>${x.tipo === "transformada" ? '<span class="tag tr">transformada</span>' : ""}` : ""}</li>`;
+  el.innerHTML = `<h3>Caminho de <code>${esc(at.col)}</code>${L.fixa ? ' <span class="tag">fixado, clique de novo para soltar</span>' : ""}</h3>
+    <ol>${lista.map(item).join("")}</ol>`;
+}
+window.addEventListener("resize", () => { if (L.cena && document.getElementById("grafo")) realcar(); });
 document.getElementById("busca").oninput = desenhar;
-desenhar();
+function peloEndereco() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h) { const [fq, a] = h.split("/"); const i = idxTabela.get(fq); if (i != null) { filtro = fq.split("_")[0] in {mart:1,int:1,stg:1,raw:1} ? fq.split("_")[0] : "todas"; abrir(i, a === "linhagem" ? "linhagem" : "colunas"); return; } }
+  desenhar();
+}
+window.addEventListener("hashchange", peloEndereco);
+peloEndereco();
 </script>
 </body>
 </html>
