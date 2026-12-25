@@ -70,6 +70,44 @@ Ganho esperado: some o kind, que derrubou a VM em 06/11 e 13/11/2026, e os ~45 G
   mais um `catalogo.json`. Zero serviço novo. O comentário vai junto com o banco e aparece no DBeaver e
   em qualquer cliente; o JSON serve a um MCP depois.
 
+### Linhagem do dado no Claude-Metadata (24/12/2026)
+
+Pedido do Hugo em 24/12: linhagem completa, de **tabela e de coluna**, da fonte do Claude-byte até o Power BI
+e a Planilha de Gestão, para trás e para frente, com destaque da coluna ao passar o mouse ou clicar.
+
+- **Onde nasce:** `nuvem/catalogo/linhagem.py` (montagem e consulta, sem acesso a banco) e o passo novo do
+  `claudemetadata.py`, que grava `linhagem.json` ao lado do `index.html` em `/catalogo/`. Roda a cada
+  `claudemetadata_catalogo`, que o `pipeline_transformacao` dispara no fim de cada ciclo, e às 06:00.
+  Falha na linhagem deixa a DAG vermelha, mas a página do catálogo sai assim mesmo.
+- **Fontes:** `fontes.yaml` vivo do Claude-byte (planilha com link e aba, Flowup, OData, fontes genéricas) →
+  tabela de chegada pela mesma regra de nome do Claude-byte. Cabeçalho da planilha → coluna raw é **exato**
+  quando a aba tem a lista `colunas` no `fontes.yaml`; sem ela, a ligação é **inferida** pelo nome da coluna.
+- **dbt:** `dbt compile` num diretório temporário (perfil montado do `DW_PG_DSN`, apagado no fim) e o SQL
+  compilado lido pelo sqlglot coluna a coluna, com CTE, UNION, LATERAL e JOIN resolvidos até a tabela física.
+  Cada passo é marcado `direta` (só cast, trim, coalesce) ou `transformada`. Os modelos que fazem DDL no Jinja
+  (`planilhas_raw`, `planilhas_stg`, `planilhas_mart`, `flowup_mart`, `mmgp_mart`) **não são compilados**,
+  porque compilar executaria o DROP/CREATE: entram pela regra de cópia das variáveis das DAGs (exata). Os
+  modelos de contribuição (`models/contrib`) compilam normalmente.
+- **Consumidores:** a Planilha de Gestão pelas `ABAS` e `MAPA_MANUAL` da DAG `sheets_planilha_gestao` (exato
+  pelo mapa ou pela regra de cabeçalho, inferido no resto); o Power BI pelos dumps de Power Query de
+  14/09/2026 (`nuvem/catalogo/consumidores.yml`, tudo inferido, ver [10 §E13](10-pendencias.md)); e um nó
+  "Power BI, conexão direta" ligado, por inferência, a todos os `mart_*` (o kb/06 diz que o BI lê os marts).
+- **Tamanho (24/12):** cerca de 3.160 nós, 3.150 ligações de tabela e 29 mil de coluna, ~31 s por geração;
+  `linhagem.json` com 5,5 MB, servido com gzip na borda (~0,3 MB).
+- **Tela:** aba "Linhagem" no detalhe da tabela: grafo em camadas por distância, para trás, ambas ou para
+  frente; tabelas irmãs (as 221 planilhas de cronograma, as 92 `<pessoa>_BANCO_BI`) agrupadas numa caixa que
+  abre com um clique; mouse numa coluna acende o caminho dela, clique fixa e lista cada passo com
+  exata/inferida e direta/transformada. Clique na linha da tabela de colunas abre a linhagem já fixada.
+- **MCP:** `catalogo_ver_linhagem(tabela?, coluna?, direcao?)`, leitura para todos os papéis. Sem `tabela`
+  devolve as regras declaradas antigas (`linhagem.yml`); com `tabela` e sem `coluna`, a linhagem da tabela;
+  com `coluna`, a da coluna. Grupos de mais de 4 irmãs vêm resumidos com contagem e exemplos.
+- **Conferido em 24/12 (dados reais):** `mart_planilhas.fct_banco_bi._Fat__Servico_` volta, exata em todos os
+  passos, até o cabeçalho " Fat. Serviço " das 92 planilhas BANCO_BI; `_FAT__SERVICO_` do cronograma mk926
+  segue, exato, por stg, int e mart até a aba BANCO_ENTREGAS_BI da Planilha de Gestão e, inferido, a 5 tabelas
+  do Power BI; `E_A_P__ENTREGA` chega ao cabeçalho "Nº EAP - ENTREGAS" da Planilha de Gestão pelo `MAPA_MANUAL`.
+- **sqlglot** (26.33.0) ainda não está na imagem do Airflow: o script instala em `nuvem/catalogo/_vendor/`
+  (fora do git, pasta do uid 50000 na tauren) até o próximo build, que já o tem no `requirements.txt`.
+
 ## Recon de produção (23/12/2026)
 
 Antes de montar a VM da nuvem, tira-se um retrato completo da VM atual com

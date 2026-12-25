@@ -166,3 +166,16 @@ ambiente, `env_var()`) e **rotacionar** o token, que não expira.
     cybersegurança, quando o segmento crescer, entram com papel `elevado` e equipe `ciberseguranca`.
     h) `segredos/.env` da tauren tem uma linha solta (a 18, um "l") que dá "command not found" quando o
     arquivo é lido pelo shell; o compose ignora, mas convém apagar.
+13. **Linhagem do Claude-Metadata (24/12/2026, ver [11 §Linhagem](11-migracao-nuvem.md#linhagem-do-dado-no-claude-metadata-24122026)).**
+    a) **Duas planilhas de gestão:** a DAG `sheets_planilha_gestao` escreve na `1sUAXt551TbR2snogO8wLlWDX779fLwNcrDWke2X8uKs`;
+    os dumps de Power Query de 14/09/2026 (Gestão e Capacidade) leem as abas BANCO_ENTREGAS_BI,
+    BANCO_CRONOGRAMAS_BI e BANCO_ATIVIDADES_BI da `1ePwNqLT0svErR84KemxuETKD5ElOXmfgCty0GzJ3jd0` (mesmos gids
+    que a planilha do Natto, então são cópias do mesmo modelo). Não se sabe qual é a de produção nem se uma
+    alimenta a outra; até decidir, a ligação Planilha de Gestão → Power BI fica marcada como inferida.
+    b) Consumo direto dos `mart_*` pelo Power BI (kb/06) entra como nó inferido; trocar pela lista real de
+    tabelas quando houver dump novo do Power BI apontando para a tauren.
+    c) sqlglot vem de `_vendor` até a imagem `meka-dw-airflow` ser reconstruída.
+    d) A assinatura de `catalogo_ver_linhagem` mudou (`coluna`, `direcao`): falta rodar
+    `sistema_atualizar_ferramentas dw` no Meka Gateway para o catálogo do gateway pegar os parâmetros novos.
+    e) Abas sem a lista `colunas` no `fontes.yaml` ligam cabeçalho a coluna por inferência; acrescentar a
+    lista no cadastro (tela do Claude-byte) torna a ligação exata.
