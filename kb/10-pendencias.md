@@ -151,16 +151,15 @@ ambiente, `env_var()`) e **rotacionar** o token, que não expira.
 11. **Tipos de Cybersegurança no Agiliza (24/12/2026).** O segmento Cybersegurança (42, Transformação
     Digital, responsável Guilherme Henrique) existe, mas os 4 tipos não foram criados. O campo
     "Setor/Segmento" do Novo Tipo só oferece Industrial DevOps (29) ao Hugo, e
-    `listar_setores(finalidade=solicitante)` devolve só o 29. Tentado em 24/12, sem efeito, cada passo
-    conferido com novo login Google: Hugo como responsável temporário do 42 (voltou ao Guilherme); setor 33
-    na lixeira; segmento renomeado de "Cibersegurança" para "Cybersegurança". Não é nome repetido nem
-    responsabilidade. A hipótese que sobra (inferência): o combo lista os segmentos do cadastro de membro
-    do usuário, e o Hugo não aparece na tela Membros (nem por nome nem por e-mail; só Hugo Carvalho, Hugo
-    Leite e Hugo Alves), então não há como pô-lo no 42 por lá sem criar um cadastro duplicado. O cadastro
-    de membro aceita vários segmentos (caixas de marcar). Depois da lixeira do 33, o cadastro do Guilherme
-    ficou sem segmento (o "Cibersegurança" marcado era o 33). Falta: alguém com o cadastro de membro do Hugo
-    à mão (outro administrador do Agiliza ou o desenvolvedor do app) pôr o Hugo no 42, ou marcar o 42 no
-    cadastro do Guilherme e ele criar os tipos com os textos já redigidos. Ver
+    `listar_setores(finalidade=solicitante)` devolve só o 29. A causa: **o Hugo não tem cadastro na tela
+    Membros** (nem por nome nem por e-mail; só Hugo Carvalho, Hugo Leite e Hugo Alves), e o combo segue o
+    segmento do cadastro de membro. Descartado em 24/12, cada passo conferido com novo login Google: ser
+    responsável do 42 (testado e desfeito), o setor 33 de mesmo nome (foi para a lixeira) e o nome do
+    segmento (renomeado para Cybersegurança). O cadastro de membro aceita vários segmentos (caixas de
+    marcar). **Guilherme restaurado:** a lixeira do 33 deixou o cadastro de membro dele sem segmento (o
+    "Cibersegurança" marcado era o 33); em 24/12 o 42 foi marcado no cadastro dele e salvo, conferido
+    relendo a tela. Falta decidir com o Hugo: criar o cadastro de membro dele (no 29 e no 42) ou o
+    Guilherme criar os tipos com os textos já redigidos. Ver
     [11 §Governança](11-migracao-nuvem.md#governança-de-acesso-pedidos-pelo-agiliza-24122026).
 12. **MCP do DW: o que falta (24/12/2026, ver [11 §MCP](11-migracao-nuvem.md#mcp-do-meka-dw-e-governança-de-acesso-24122026)).**
     a) e b) resolvidos em 24/12/2026: conexão do Hugo às 21:03, catálogo com 38 ferramentas (21 leitura,

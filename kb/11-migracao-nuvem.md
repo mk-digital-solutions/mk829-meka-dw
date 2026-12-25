@@ -315,7 +315,8 @@ O setor 33 "Cibersegurança" foi criado errado e **foi para a lixeira em 24/12/2
 pai, líder Hugo Carvalho (hugo.carvalho@, que não coordena mais cyber), descrição "IT/OT e
 Cibersegurança", nenhum segmento, nenhum tipo de solicitação e nenhuma solicitação visível ao Hugo. Era
 nele que o cadastro de membro do Guilherme marcava "Cibersegurança": depois da lixeira o campo
-Setor/Segmento do Guilherme ficou vazio, então hoje ele não é membro de segmento nenhum.
+Setor/Segmento do Guilherme ficou vazio; no mesmo dia o segmento 42 foi marcado no cadastro dele e
+salvo, e ele voltou a ser membro de cyber.
 
 **Tipos de Cybersegurança: ainda não criados** ([10 §E11](10-pendencias.md)). Previstos no segmento 42,
 com SLA de 72 h e chegada a Hugo Fonsêca, Guilherme Henrique, Tiago Cavalcanti e Rafael Lira (o "Rafa
