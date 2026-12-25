@@ -148,18 +148,20 @@ ambiente, `env_var()`) e **rotacionar** o token, que não expira.
     git (commit automático na `dev-hugo`) ou se a tauren fica declarada como fonte de verdade da lista.
     Também a registrar: as duas fontes Mulish (`nuvem/borda/site/fontes/*.woff2`, 15 KB cada) entraram no
     repositório como binário, sem exceção registrada nas decisões do projeto.
-11. **Tipos de Cibersegurança no Agiliza (24/12/2026).** O segmento Cibersegurança (42, Transformação
+11. **Tipos de Cybersegurança no Agiliza (24/12/2026).** O segmento Cybersegurança (42, Transformação
     Digital, responsável Guilherme Henrique) existe, mas os 4 tipos não foram criados. O campo
-    "Setor/Segmento" do Novo Tipo só oferece os segmentos de que o próprio usuário é membro (o Hugo só tem o
-    29: `listar_setores(finalidade=solicitante)` devolve só Industrial DevOps). Ser responsável do segmento
-    não basta: testado com o Hugo como responsável temporário do 42, com novo login, e o 42 não apareceu;
-    a responsabilidade voltou ao Guilherme. O Hugo não aparece na tela Membros (nem por nome nem por
-    e-mail), então não há como pô-lo no 42 por lá; o cadastro de membro aceita vários segmentos (lista com
-    caixas de marcar). Falta: incluir o Hugo como membro do 42 por outro caminho (outro administrador do
-    Agiliza ou o desenvolvedor do app) ou o Guilherme criar os tipos, que é membro de "Cibersegurança".
-    Também aberto: o setor 33 criado errado (líder Hugo Carvalho) está sem segmentos, sem tipos e sem
-    solicitações visíveis ao Hugo, mas o cadastro de membro do Guilherme aponta para um "Cibersegurança"
-    que não dá para saber se é o 33 ou o 42 (os dois têm o mesmo nome); não foi apagado. Ver [11 §Governança](11-migracao-nuvem.md#governança-de-acesso-pedidos-pelo-agiliza-24122026).
+    "Setor/Segmento" do Novo Tipo só oferece Industrial DevOps (29) ao Hugo, e
+    `listar_setores(finalidade=solicitante)` devolve só o 29. Tentado em 24/12, sem efeito, cada passo
+    conferido com novo login Google: Hugo como responsável temporário do 42 (voltou ao Guilherme); setor 33
+    na lixeira; segmento renomeado de "Cibersegurança" para "Cybersegurança". Não é nome repetido nem
+    responsabilidade. A hipótese que sobra (inferência): o combo lista os segmentos do cadastro de membro
+    do usuário, e o Hugo não aparece na tela Membros (nem por nome nem por e-mail; só Hugo Carvalho, Hugo
+    Leite e Hugo Alves), então não há como pô-lo no 42 por lá sem criar um cadastro duplicado. O cadastro
+    de membro aceita vários segmentos (caixas de marcar). Depois da lixeira do 33, o cadastro do Guilherme
+    ficou sem segmento (o "Cibersegurança" marcado era o 33). Falta: alguém com o cadastro de membro do Hugo
+    à mão (outro administrador do Agiliza ou o desenvolvedor do app) pôr o Hugo no 42, ou marcar o 42 no
+    cadastro do Guilherme e ele criar os tipos com os textos já redigidos. Ver
+    [11 §Governança](11-migracao-nuvem.md#governança-de-acesso-pedidos-pelo-agiliza-24122026).
 12. **MCP do DW: o que falta (24/12/2026, ver [11 §MCP](11-migracao-nuvem.md#mcp-do-meka-dw-e-governança-de-acesso-24122026)).**
     a) e b) resolvidos em 24/12/2026: conexão do Hugo às 21:03, catálogo com 38 ferramentas (21 leitura,
     17 escrita) e as escritas da gestão concedidas ao grupo "DW — gestão" (ver [11](11-migracao-nuvem.md)).

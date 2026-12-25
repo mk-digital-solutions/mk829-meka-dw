@@ -302,25 +302,34 @@ com `agiliza__listar_tipos_de_solicitacao(29)`.
 48 h aberto na sexta estouraria no domingo. Por isso o Hugo fixou 72 h como piso (24/12/2026), e os
 5 tipos acima foram ajustados; conferido com `agiliza__listar_tipos_de_solicitacao(29)`.
 
-**Cibersegurança é segmento da Transformação Digital, não setor.** No organograma, o segmento de cyber
+**Cybersegurança é segmento da Transformação Digital, não setor.** No organograma, o segmento de cyber
 saiu de Automação para Transformação Digital em nov/2026, acompanhando a gerência do Hugo; o Agiliza não
-refletia isso. Em 24/12/2026 foi criado o segmento **Cibersegurança (42)** dentro da Transformação Digital,
-responsável **Guilherme Henrique** (coordenador). O setor 33 "Cibersegurança" foi criado errado. Como estava
-antes de ir para a lixeira (24/12/2026, autorizado pelo Hugo): setor de topo, sem pai, líder Hugo Carvalho
-(hugo.carvalho@, que não coordena mais cyber), descrição "IT/OT e Cibersegurança", nenhum segmento, nenhum
-tipo de solicitação e nenhuma solicitação visível ao Hugo.
+refletia isso. Em 24/12/2026 foi criado o segmento **42** dentro da Transformação Digital, responsável
+**Guilherme Henrique** (coordenador), descrição "Cibersegurança e governança de acesso (Meka Gateway, Meka
+DW). Coordenação: Guilherme Henrique." No mesmo dia foi renomeado para **Cybersegurança** (com Y,
+autorizado pelo Hugo) para testar se o nome igual ao do setor antigo bloqueava a criação de tipos; não
+bloqueava (ver [10 §E11](10-pendencias.md)), e o nome com Y ficou.
 
-**Tipos de Cibersegurança: ainda não criados** ([10 §E11](10-pendencias.md)). Previstos no segmento 42,
+O setor 33 "Cibersegurança" foi criado errado e **foi para a lixeira em 24/12/2026**, autorizado pelo Hugo;
+`agiliza__listar_setores` conferiu que o 33 sumiu e o 42 continua. Como estava antes: setor de topo, sem
+pai, líder Hugo Carvalho (hugo.carvalho@, que não coordena mais cyber), descrição "IT/OT e
+Cibersegurança", nenhum segmento, nenhum tipo de solicitação e nenhuma solicitação visível ao Hugo. Era
+nele que o cadastro de membro do Guilherme marcava "Cibersegurança": depois da lixeira o campo
+Setor/Segmento do Guilherme ficou vazio, então hoje ele não é membro de segmento nenhum.
+
+**Tipos de Cybersegurança: ainda não criados** ([10 §E11](10-pendencias.md)). Previstos no segmento 42,
 com SLA de 72 h e chegada a Hugo Fonsêca, Guilherme Henrique, Tiago Cavalcanti e Rafael Lira (o "Rafa
 Gomes" do Hugo: Gomes e Lira são os dois sobrenomes dele, admin do gateway): Meka Gateway: concessão de
 acesso a sistema ou ferramenta; Meka Gateway: revogação de acesso; Meka Gateway: integração de novo
 sistema (MCP); Meka DW: concessão ou mudança de papel (admin, DataOps e cibersegurança, gestão, leitor).
 
-**Procedimento no gateway:** `pedir-autorizacao-no-agiliza` (v2, publicado em 24/12/2026, todos os
-papéis; a v2 manda para o segmento 42 e avisa do setor 33 de mesmo nome). Quando uma ferramenta do gateway é recusada por falta de grupo, permissão ou papel, de qualquer
-sistema (inclusive o `dw`), o agente não contorna, explica a recusa e propõe a solicitação certa no
-Agiliza, preenchida com sistema, ferramenta recusada, o que a pessoa queria e por quê, e só abre com o ok
-dela. Enquanto os tipos de Cibersegurança não existem, o procedimento manda abrir no segmento 42 sem tipo, com o nome do tipo no início da breve descrição.
+**Procedimento no gateway:** `pedir-autorizacao-no-agiliza` (v3, publicado em 24/12/2026, todos os
+papéis; a v3 manda para o segmento Cybersegurança, 42, e tirou o aviso do setor 33). Quando uma ferramenta
+do gateway é recusada por falta de grupo, permissão ou papel, de qualquer sistema (inclusive o `dw`), o
+agente não contorna, explica a recusa e propõe a solicitação certa no Agiliza, preenchida com sistema,
+ferramenta recusada, o que a pessoa queria e por quê, e só abre com o ok dela. Enquanto os tipos de
+Cybersegurança não existem, o procedimento manda abrir no segmento 42 sem tipo, com o nome do tipo no
+início da breve descrição.
 
 ## MCP do Meka DW e governança de acesso (24/12/2026)
 
