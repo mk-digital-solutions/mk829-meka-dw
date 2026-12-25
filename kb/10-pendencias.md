@@ -179,9 +179,8 @@ ambiente, `env_var()`) e **rotacionar** o token, que não expira.
     `catalogo_ver_linhagem` responde pelo gateway com o comportamento novo.
     e) Abas sem a lista `colunas` no `fontes.yaml` ligam cabeçalho a coluna por inferência; acrescentar a
     lista no cadastro (tela do Claude-byte) torna a ligação exata.
-14. **Power BI no Claude-Metadata pelo scanner (decisão do Hugo, 24/12/2026 23:30).** Sem Build e sem
-    camada visual: consultar dado do Power BI não está no escopo, e cor ou layout não importam ao Meka DW. O
-    scanner (API de admin só leitura, liberada em 24/12 só para o grupo `sg-meka-dw-powerbi-api`, com
-    metadados detalhados e expressões DAX e mashup) traz tabelas, colunas, medidas com DAX, relações e
-    Power Query; o hash do modelo sai desse conteúdo. Falta: confirmar o scanner depois da propagação e
-    ligar o resultado à linhagem.
+14. **Power BI no Claude-Metadata: feito em 24/12/2026 23:55**, descrito em kb/11 §Leitura do modelo
+    semântico. Ficam dois pontos menores: (a) a conta de serviço do Google não lê a planilha `1ePwNqLT…`,
+    então dois gids dela (1993113933, 1129773321) aparecem como "gid N" até alguém dar leitura à conta ou
+    pôr o nome em `powerbi_gids_fixos` (consumidores.yml); (b) o teste de ponta a ponta do MCP pede o banco
+    `mcp_teste`, que não existe na tauren (os 18 de governança passam).

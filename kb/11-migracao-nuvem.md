@@ -323,6 +323,30 @@ a tauren lê sozinha.
   sem Build (consultar dado do Power BI não está no escopo) e sem páginas e visuais (layout não importa
   ao Meka DW). Script em `/data/apps/meka-dw/ferramentas/powerbi/scanner.py` na tauren.
 
+**Como ficou (no ar desde 24/12/2026 23:55):**
+
+- **Scanner:** `nuvem/powerbi/scanner.py`, na tauren em `ferramentas/powerbi/`, roda pelo
+  `meka-dw-powerbi.timer` (de hora em hora, aos 17 min, como ubuntu). Lê só os workspaces MEKATRONIK e
+  Financeiro e grava `catalogo/_dados/powerbi_modelo.json` (a pasta `catalogo-site` é do uid do Airflow).
+  A propagação das opções de admin levou cerca de 25 minutos, não os 15 que a Microsoft promete.
+- **Primeira leitura:** 10 conjuntos de dados, entre eles [APP] Gestão Mekatronik (81 tabelas, 377
+  medidas) e [APP] Capacidade de Entrega (15 tabelas, 369 medidas). Nome repetido em dois workspaces
+  ([APP] Financeiro) leva o workspace entre parênteses.
+- **Hash:** sai só de tabelas, colunas, colunas calculadas, medidas, Power Query e relações
+  (`nuvem/catalogo/powerbi.py`). Mudou, o scanner dispara a DAG `claudemetadata_catalogo`.
+- **Linhagem:** cada tabela do Power BI é um nó, `consumidor:powerbi/<dataset>/<tabela>`. Medidas e colunas
+  calculadas entram como colunas dele, ligadas ao que o DAX cita, e a origem vem do Power Query: tabela do
+  DW, aba da Planilha de Gestão, planilha do Claude-byte, ou planilha lida direto pelo Power BI, fora do
+  DW. O gid da planilha vira nome da aba pela API do Sheets, com a conta de serviço e cache em
+  `catalogo-site/powerbi_gids_cache.json`.
+- **Retrato substituído:** com o scanner, o retrato de 14/09 do `consumidores.yml` e a inferência
+  "o Power BI lê todos os mart_*" saem. Por isso a linhagem caiu de 3.164 para 2.517 nós: saíram cerca de 940
+  marts que só apareciam pela inferência.
+- **MCP:** `dw__catalogo_ver_medida` responde "como é calculada a medida X" com o DAX, a tabela, os
+  relatórios do conjunto e o caminho de volta até o DW e a planilha. Coberta pela leitura de sistema dos
+  cinco grupos do DW; 39 ferramentas no gateway.
+- **Certificado:** a linhagem avisa quando faltarem menos de 30 dias para o vencimento (24/12/2028).
+
 **Migrar para um tenant OCI da Mekatronik:** o lado Microsoft não muda. Na OCI nova, recriar cofre, chave
 Software, grupo dinâmico com o `instance.id` da VM nova e a política (os três `Allow` estão na política
 `meka-dw-tauren-segredos`); gerar na VM nova um par novo, gravar no cofre novo e trocar o certificado no
