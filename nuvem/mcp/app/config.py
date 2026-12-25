@@ -51,6 +51,8 @@ AIRFLOW_PASSWORD = os.environ.get("AIRFLOW_ADMIN_PASSWORD", "")
 # Arquivos que o MCP lê ou gera
 EMAILS_AUTORIZADOS = os.environ.get("MCP_EMAILS_AUTORIZADOS", "/srv/acesso/emails-autorizados")
 CATALOGO_JSON = os.environ.get("MCP_CATALOGO_JSON", "/srv/catalogo/catalogo.json")
+LINHAGEM_JSON = os.environ.get("MCP_LINHAGEM_JSON", "/srv/catalogo/linhagem.json")
+CATALOGO_CODIGO = os.environ.get("MCP_CATALOGO_CODIGO", "/opt/airflow/catalogo")  # linhagem.py (consulta)
 PAINEL_JSON = os.environ.get("MCP_PAINEL_JSON", "/srv/painel/status.json")
 SEMENTE_EMAILS = os.environ.get("MCP_SEMENTE_EMAILS", "/opt/mcp/semente-emails")  # bootstrap, só com a tabela vazia
 

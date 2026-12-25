@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path
 
 import airflow_api
@@ -325,16 +326,57 @@ def catalogo_ver_tabela(email, papel, a):
     raise Recusa(f"{s}.{t} não está no catálogo (busque com catalogo_buscar_tabela).")
 
 
+_LIN: dict = {}
+
+
+def _linhagem():
+    """O grafo de linhagem (linhagem.json, gerado pela DAG claudemetadata_catalogo), relido quando muda."""
+    p = Path(config.LINHAGEM_JSON)
+    if not p.exists():
+        raise Recusa("A linhagem ainda não foi gerada (DAG claudemetadata_catalogo).")
+    m = p.stat().st_mtime
+    if _LIN.get("mtime") != m:
+        if config.CATALOGO_CODIGO not in sys.path:
+            sys.path.append(config.CATALOGO_CODIGO)
+        import linhagem
+        _LIN.update(mtime=m, grafo=json.loads(p.read_text(encoding="utf-8")), mod=linhagem)
+    return _LIN["mod"], _LIN["grafo"]
+
+
 @ferramenta("catalogo_ver_linhagem",
-            "Linhagem do Meka DW (de onde cada camada vem: planilhas, Flowup, Agiliza, raw, stg, int, mart, Power BI e "
-            "Planilha de Gestão). Com tabela, só as arestas que a citam.",
-            {"tabela": S("Parte do nome (ex.: fct_banco_bi, mart_cronogramas).")})
+            "Linhagem do Meka DW, de tabela e de coluna, da fonte do Claude-byte (planilha e aba do Google, Flowup, "
+            "OData, API, CSV) pelas camadas raw, stg, int e mart até a Planilha de Gestão e o Power BI. Sem tabela: as "
+            "regras declaradas por camada. Com tabela (schema.tabela ou só o nome): todas as tabelas de onde ela vem e "
+            "para onde vai. Com coluna: o caminho daquela coluna, coluna a coluna. Cada passo diz se é exato (lido do "
+            "SQL compilado do dbt, da regra do extrator ou da DAG) ou inferido (pelo nome), e se a coluna só passa "
+            "(direta) ou é calculada (transformada). Tabelas irmãs (os cronogramas mkXXX, as planilhas de cada pessoa) "
+            "vêm agrupadas com a contagem.",
+            {"tabela": S("schema.tabela ou parte do nome (ex.: mart_planilhas.fct_banco_bi, fct_entregas)."),
+             "coluna": S("Opcional: a coluna da tabela (ex.: E_A_P__ENTREGA). Sem ela, a linhagem da tabela."),
+             "direcao": {"type": "string", "enum": ["tras", "frente", "ambas"],
+                         "description": "tras = de onde vem; frente = para onde vai; ambas (padrão)."}})
 def catalogo_ver_linhagem(email, papel, a):
-    arestas = _catalogo().get("linhagem", [])
-    t = (_str(a, "tabela", False, 200) or "").lower()
-    if t:
-        arestas = [x for x in arestas if t in json.dumps(x, ensure_ascii=False).lower()]
-    return nc.envelope(email, papel, "linhagem", arestas, {"total": len(arestas)})
+    t = _str(a, "tabela", False, 200)
+    if not t:
+        if a.get("coluna"):
+            raise Recusa("Para ver a linhagem de uma coluna, diga a tabela também.")
+        arestas = _catalogo().get("linhagem", [])
+        return nc.envelope(email, papel, "linhagem", arestas,
+                           {"total": len(arestas), "dica": "passe tabela (e coluna) para a linhagem de tabela e de coluna"})
+    col = _str(a, "coluna", False, 200)
+    direcao = a.get("direcao") or "ambas"
+    lin, g = _linhagem()
+    try:
+        q = lin.consultar(g, t, col, direcao)
+    except lin.ErroLinhagem as e:
+        raise Recusa(str(e)) from None
+    if not q.get("tabela"):
+        return nc.envelope(email, papel, "linhagem", {"candidatas": q["candidatas"]},
+                           {"nivel": q["nivel"], "aviso": f"'{t}' não identifica uma tabela só; escolha uma das candidatas"})
+    r = lin.resumir(q)
+    cab = {"nivel": r["nivel"], "tabela": r["tabela"], "coluna": r.get("coluna"), "direcao": direcao,
+           "gerada_em": g.get("gerado_em"), "nos": len(q["nos"]), "avisos": g.get("avisos", [])}
+    return nc.envelope(email, papel, "linhagem", r, cab)
 
 
 # ======================================================================== banco

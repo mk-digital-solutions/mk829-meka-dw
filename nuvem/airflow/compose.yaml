@@ -257,6 +257,7 @@ services:
     volumes:
       - ../mcp:/opt/mcp:ro
       - ../claudebyte:/opt/airflow/claudebyte
+      - ../catalogo:/opt/airflow/catalogo:ro   # linhagem.py, para consultar o linhagem.json
       - ./dags/dbt/meka-dw:/srv/dbt
       - /data/apps/meka-dw/acesso:/srv/acesso
       - /data/apps/meka-dw/catalogo-site:/srv/catalogo:ro

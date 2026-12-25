@@ -8,6 +8,7 @@ ferramentas (readOnlyHint, confirm nas destrutivas, matriz de permissão) e as c
 """
 from __future__ import annotations
 
+import json
 import os
 import sys
 import tempfile
@@ -28,6 +29,23 @@ os.environ["MCP_EMAILS_AUTORIZADOS"] = str(TMP / "emails")
 os.environ["MCP_SEMENTE_EMAILS"] = str(TMP / "semente")
 os.environ["AIRFLOW__DATABASE__SQL_ALCHEMY_CONN"] = "postgresql://ninguem@127.0.0.1:1/nada"  # Airflow fora do teste
 os.environ["MCP_TESTE"] = "1"
+os.environ["MCP_LINHAGEM_JSON"] = str(TMP / "linhagem.json")
+(TMP / "linhagem.json").write_text(json.dumps({
+    "gerado_em": "24/12/2026 22:00", "avisos": [],
+    "nos": {
+        "fonte:sheets:mk1/00 - ENTREGAS": {"id": "fonte:sheets:mk1/00 - ENTREGAS", "tipo": "fonte", "rotulo": "Planilha mk1",
+                                           "grupo": "fonte:sheets:mkXXX/00 - ENTREGAS", "colunas": ["VALOR"],
+                                           "url": "https://docs.google.com/spreadsheets/d/X/edit"},
+        "raw_c.mk1_e": {"id": "raw_c.mk1_e", "tipo": "raw", "rotulo": "raw_c.mk1_e", "grupo": "raw_c.mkXXX_e", "colunas": ["VALOR"]},
+        "mart_c.e": {"id": "mart_c.e", "tipo": "mart", "rotulo": "mart_c.e", "grupo": "mart_c.e", "colunas": ["VALOR", "OUTRA"]},
+        "consumidor:powerbi/G/E": {"id": "consumidor:powerbi/G/E", "tipo": "consumidor", "rotulo": "Power BI", "grupo": "x",
+                                   "colunas": ["VALOR"]}},
+    "arestas": [{"de": "fonte:sheets:mk1/00 - ENTREGAS", "para": "raw_c.mk1_e", "por": "claudebyte_sheets", "exata": True},
+                {"de": "raw_c.mk1_e", "para": "mart_c.e", "por": "entregas_mart", "exata": True},
+                {"de": "mart_c.e", "para": "consumidor:powerbi/G/E", "por": "Power BI", "exata": False}],
+    "arestas_coluna": [["fonte:sheets:mk1/00 - ENTREGAS", "VALOR", "raw_c.mk1_e", "VALOR", "direta", True],
+                       ["raw_c.mk1_e", "VALOR", "mart_c.e", "VALOR", "transformada", True],
+                       ["mart_c.e", "VALOR", "consumidor:powerbi/G/E", "VALOR", "direta", False]]}))
 (TMP / "semente").write_text("# teste\nunico.admin@mekatronik.com.br admin dataops\nleitor.um@mekatronik.com.br leitor\n"
                              "gestao.um@mekatronik.com.br gestao\nelevado.um@mekatronik.com.br elevado dataops\n")
 sys.path.insert(0, "/opt/mcp/app")
@@ -147,6 +165,41 @@ class Catalogo(unittest.TestCase):
         with self.assertRaises(papeis.Recusa) as r:
             ferramentas.executar("sem.papel@mekatronik.com.br", "painel_ver_saude", {})
         self.assertIn("Agiliza", str(r.exception))
+
+
+class Linhagem(unittest.TestCase):
+    def test_tool_aceita_coluna_e_direcao_e_e_leitura(self):
+        t = next(t for t in ferramentas.TOOLS if t["name"] == "catalogo_ver_linhagem")
+        self.assertTrue(t["annotations"]["readOnlyHint"])
+        self.assertEqual(set(t["inputSchema"]["properties"]), {"tabela", "coluna", "direcao"})
+        self.assertEqual(t["inputSchema"]["properties"]["direcao"]["enum"], ["tras", "frente", "ambas"])
+        self.assertIn("leitor", ferramentas.PERMISSAO["catalogo_ver_linhagem"])
+
+    def test_coluna_para_tras_chega_na_planilha(self):
+        r = ferramentas.executar(L, "catalogo_ver_linhagem", {"tabela": "mart_c.e", "coluna": "VALOR", "direcao": "tras"})
+        self.assertIn("fonte:sheets:mk1/00 - ENTREGAS", r)
+        self.assertIn('"nivel":"coluna"', r)
+        self.assertNotIn("consumidor:powerbi/G/E", r)
+
+    def test_coluna_para_frente_diz_que_o_power_bi_e_inferido(self):
+        r = ferramentas.executar(L, "catalogo_ver_linhagem", {"tabela": "raw_c.mk1_e", "coluna": "VALOR", "direcao": "frente"})
+        corpo = json.loads(r.split(">>>\n", 1)[1].rsplit("\n<<<", 1)[0])
+        pbi = next(c for c in corpo["colunas"] if c["no"] == "consumidor:powerbi/G/E")
+        self.assertFalse(pbi["exata"])
+        self.assertEqual(pbi["tipo"], "transformada")
+
+    def test_sem_coluna_devolve_a_linhagem_da_tabela(self):
+        r = ferramentas.executar(L, "catalogo_ver_linhagem", {"tabela": "mart_c.e"})
+        self.assertIn('"nivel":"tabela"', r)
+        self.assertIn("raw_c.mk1_e", r)
+        self.assertIn("consumidor:powerbi/G/E", r)
+
+    def test_nome_ambiguo_lista_candidatas_e_coluna_errada_recusa(self):
+        r = ferramentas.executar(L, "catalogo_ver_linhagem", {"tabela": "e"})
+        self.assertIn("candidatas", r)
+        with self.assertRaises(papeis.Recusa) as e:
+            ferramentas.executar(L, "catalogo_ver_linhagem", {"tabela": "mart_c.e", "coluna": "nada"})
+        self.assertIn("OUTRA", str(e.exception))
 
 
 class Checagens(unittest.TestCase):
