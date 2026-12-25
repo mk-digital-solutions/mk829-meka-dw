@@ -317,7 +317,11 @@ a tauren lê sozinha.
   do Hugo não é membro do MEKATRONIK).
 - **Testado em 24/12/2026, lendo a chave do cofre:** token da Microsoft ok, os dois workspaces, os 7 + 3
   datasets e os relatórios aparecem. **Negados:** `executeQueries` (DAX/INFO.VIEW) dá 404, porque Leitor
-  não tem permissão Build no dataset; `Export` do PBIX dá 401. Ver kb/10 §E14.
+  não tem permissão Build no dataset; `Export` do PBIX dá 401. **Decisão (Hugo, 24/12/2026):** nada
+  disso é preciso. O modelo vem pelo **scanner** (API de admin só leitura: `getInfo` com `datasetSchema` e
+  `datasetExpressions`), com as três opções de admin ligadas só para o grupo `sg-meka-dw-powerbi-api`;
+  sem Build (consultar dado do Power BI não está no escopo) e sem páginas e visuais (layout não importa
+  ao Meka DW). Script em `/data/apps/meka-dw/ferramentas/powerbi/scanner.py` na tauren.
 
 **Migrar para um tenant OCI da Mekatronik:** o lado Microsoft não muda. Na OCI nova, recriar cofre, chave
 Software, grupo dinâmico com o `instance.id` da VM nova e a política (os três `Allow` estão na política

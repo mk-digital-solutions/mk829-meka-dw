@@ -179,10 +179,9 @@ ambiente, `env_var()`) e **rotacionar** o token, que não expira.
     `catalogo_ver_linhagem` responde pelo gateway com o comportamento novo.
     e) Abas sem a lista `colunas` no `fontes.yaml` ligam cabeçalho a coluna por inferência; acrescentar a
     lista no cadastro (tela do Claude-byte) torna a ligação exata.
-14. **Power BI pelo service principal: falta permissão para ler o modelo (24/12/2026, ver
-    [11 §modelo semântico](11-migracao-nuvem.md#leitura-do-modelo-semântico-do-power-bi-pela-tauren-24122026)).**
-    O `meka-dw-powerbi` é Leitor no MEKATRONIK e no Financeiro e autentica pelo certificado do OCI Vault,
-    mas `executeQueries` (INFO.VIEW, base do hash do modelo e das medidas) pede **Build** nos datasets, e o
-    `Export` do PBIX (páginas e visuais) deu 401 com Leitor. Decisão do Hugo: Build nos três datasets [APP]
-    (só leitura) e, para páginas e visuais, Contribuidor no workspace ou a API de admin (scanner) com as
-    opções de admin liberadas só para o grupo `sg-meka-dw-powerbi-api`.
+14. **Power BI no Claude-Metadata pelo scanner (decisão do Hugo, 24/12/2026 23:30).** Sem Build e sem
+    camada visual: consultar dado do Power BI não está no escopo, e cor ou layout não importam ao Meka DW. O
+    scanner (API de admin só leitura, liberada em 24/12 só para o grupo `sg-meka-dw-powerbi-api`, com
+    metadados detalhados e expressões DAX e mashup) traz tabelas, colunas, medidas com DAX, relações e
+    Power Query; o hash do modelo sai desse conteúdo. Falta: confirmar o scanner depois da propagação e
+    ligar o resultado à linhagem.
