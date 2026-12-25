@@ -292,6 +292,39 @@ Testado em 23/12/2026: `dw_leitura` com `verify-full` passa
 (TLS 1.3, certificado válido para `dw.mekatronik.com.br`), lê os marts e não escreve; sem TLS, ou como
 `admin` por fora, o banco recusa; 5432 e 8080 fechadas para a internet.
 
+### Leitura do modelo semântico do Power BI pela tauren (24/12/2026)
+
+Objetivo: levar ao Claude-Metadata o modelo semântico (medidas com DAX, tabelas, colunas, relações) e,
+depois, as páginas e visuais, para a linhagem ir do visual do painel até a planilha. Sem exportar à mão:
+a tauren lê sozinha.
+
+- **Identidade:** aplicativo `meka-dw-powerbi` no Entra do tenant Mekatronik (client_id
+  `6c2edbf8-10e1-42cc-bb10-a9faa38a0555`), autenticação por **certificado**, sem client secret. O
+  certificado público está no Entra e em `segredos/powerbi/sp.crt` na tauren; vence em **24/12/2028**.
+- **Chave privada:** gerada na tauren e gravada direto no **OCI Vault `meka-dw`** (chave mestra
+  `meka-dw-segredos`, proteção Software), segredo `meka-dw-powerbi-sp-key`. O arquivo foi apagado do disco
+  (`shred`) depois de conferir que o que volta do cofre é igual. A tauren lê o segredo com a própria
+  identidade (instance principal): grupo dinâmico `meka-dw-tauren` (só o `instance.id` da tauren) e a
+  política `meka-dw-tauren-segredos`, restrita ao cofre e à chave do `meka-dw`. Nenhuma credencial em
+  disco, nenhum valor passou por chat nem por tela. SDK em `/data/apps/meka-dw/ferramentas/oci-venv`.
+- **Custo:** zero. Registro de aplicativo no Entra é gratuito; cofre padrão, chave Software e segredos
+  entram no Always Free da OCI (fonte de terceiros cita 150 segredos; conferir o limite oficial antes de
+  usar o cofre para muitos segredos).
+- **Power BI:** as opções de tenant "service principals podem usar as APIs" e "API REST de execução de
+  consultas" já estavam ligadas para a organização inteira; não foram mudadas. O grupo
+  `sg-meka-dw-powerbi-api` (com o aplicativo) existe para restringi-las depois, se a gestão quiser. O
+  aplicativo é **Leitor** nos workspaces MEKATRONIK e Financeiro (dado pelo portal de admin, porque a conta
+  do Hugo não é membro do MEKATRONIK).
+- **Testado em 24/12/2026, lendo a chave do cofre:** token da Microsoft ok, os dois workspaces, os 7 + 3
+  datasets e os relatórios aparecem. **Negados:** `executeQueries` (DAX/INFO.VIEW) dá 404, porque Leitor
+  não tem permissão Build no dataset; `Export` do PBIX dá 401. Ver kb/10 §E14.
+
+**Migrar para um tenant OCI da Mekatronik:** o lado Microsoft não muda. Na OCI nova, recriar cofre, chave
+Software, grupo dinâmico com o `instance.id` da VM nova e a política (os três `Allow` estão na política
+`meka-dw-tauren-segredos`); gerar na VM nova um par novo, gravar no cofre novo e trocar o certificado no
+Entra (subir o novo, apagar o antigo). O cofre atual vive no tenant pessoal do Hugo (`hafonseca`), como
+a tauren.
+
 ## Virada (roteiro)
 
 A nuvem já roda em paralelo com o on-prem (acima). No dia:
